@@ -1,11 +1,11 @@
 "use client";
 
 import { Autocomplete, ListBox, SearchField, Select, useFilter } from "@heroui/react";
-import { messageId } from "@/components/onboarding/Field";
-import { controlClass } from "@/lib/styles";
+import { messageId } from "@/components/ui/Field";
+import { compactControlClass, controlClass } from "@/lib/styles";
 
 /** `note` is the short code shown on the right, such as BDT or GMT+6. */
-export type DropdownOption = { value: string; label: string; note: string };
+export type DropdownOption = { value: string; label: string; note?: string };
 
 type DropdownProps = {
   name: string;
@@ -14,14 +14,18 @@ type DropdownProps = {
   options: DropdownOption[];
   onChange: (value: string) => void;
   invalid?: boolean;
+  /** Shown while nothing is chosen. */
+  placeholder?: string;
   /** Text inside the search box. Leave it out for short lists that need no search. */
   searchPlaceholder?: string;
+  /** Smaller, for the dashboard. */
+  compact?: boolean;
 };
 
 const noteClass = "shrink-0 rounded-full px-2.5 py-1 text-sm leading-none font-bold";
 
 /** Themed dropdown. Goes inside a Field, which draws the label, hint and error. */
-export default function Dropdown({ name, label, value, options, onChange, invalid, searchPlaceholder }: DropdownProps) {
+export default function Dropdown({ name, label, value, options, onChange, invalid, placeholder, searchPlaceholder, compact }: DropdownProps) {
   const { contains } = useFilter({ sensitivity: "base" });
   const selected = options.find((option) => option.value === value);
 
@@ -35,11 +39,11 @@ export default function Dropdown({ name, label, value, options, onChange, invali
       {(option) => (
         <ListBox.Item
           id={option.value}
-          textValue={`${option.label} ${option.note}`}
-          className="group/option min-h-11 justify-between gap-3 rounded-xl px-3! py-2 text-base font-medium text-ink data-[focused=true]:bg-green-50 data-[hovered=true]:bg-green-50 data-[selected=true]:bg-yellow data-[selected=true]:font-bold"
+          textValue={`${option.label} ${option.note ?? ""}`}
+          className={`group/option justify-between gap-3 px-3! font-medium ${compact ? "min-h-9 rounded-lg py-1.5 text-sm" : "min-h-11 rounded-xl py-2 text-base"} text-ink data-[focused=true]:bg-green-50 data-[hovered=true]:bg-green-50 data-[selected=true]:bg-yellow data-[selected=true]:font-bold`}
         >
           <span className="min-w-0 wrap-break-word">{option.label}</span>
-          <span className={`${noteClass} bg-green-100 text-green group-data-[selected=true]/option:bg-white group-data-[selected=true]/option:text-ink`}>{option.note}</span>
+          {option.note && <span className={`${noteClass} bg-green-100 text-green group-data-[selected=true]/option:bg-white group-data-[selected=true]/option:text-ink`}>{option.note}</span>}
         </ListBox.Item>
       )}
     </ListBox>
@@ -49,17 +53,17 @@ export default function Dropdown({ name, label, value, options, onChange, invali
     <Select
       aria-label={label}
       aria-describedby={messageId(name)}
-      value={value}
+      value={value || null}
       onChange={(key) => key !== null && onChange(String(key))}
       isInvalid={invalid}
       fullWidth
     >
-      <Select.Trigger id={name} className={`${controlClass} flex cursor-pointer items-center pr-11! shadow-none data-[pressed=true]:border-green`}>
-        <Select.Value className="flex min-w-0 items-center justify-between gap-3 text-lg!">
-          <span className="truncate">{selected?.label}</span>
-          <span className={`${noteClass} bg-white text-green`}>{selected?.note}</span>
+      <Select.Trigger id={name} className={`${compact ? compactControlClass : controlClass} flex cursor-pointer items-center pr-11! shadow-none data-[pressed=true]:border-green`}>
+        <Select.Value className={`flex min-w-0 items-center justify-between gap-3 ${compact ? "text-sm!" : "text-lg!"}`}>
+          <span className={`truncate ${selected ? "" : "text-muted"}`}>{selected?.label ?? placeholder}</span>
+          {selected?.note && <span className={`${noteClass} text-green ${compact ? "bg-green-50" : "bg-white"}`}>{selected.note}</span>}
         </Select.Value>
-        <Select.Indicator className="right-4 size-5! text-ink" />
+        <Select.Indicator className={`right-4 text-ink ${compact ? "size-4!" : "size-5!"}`} />
       </Select.Trigger>
 
       {/* data-lenis-prevent lets the mouse wheel scroll the list instead of the page. */}

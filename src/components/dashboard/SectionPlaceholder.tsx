@@ -23,7 +23,7 @@ export default async function SectionPlaceholder({ role, section }: { role: Memb
     <>
       <DashboardPageHeader title={item.label} description={item.description} />
 
-      <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-xl border border-line bg-white p-6 text-center">
+      <div className="mt-6 flex flex-1 flex-col items-center justify-center rounded-2xl bg-green-50 p-6 text-center">
         <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-yellow">
           <Icon className="size-5" />
         </span>
@@ -31,7 +31,7 @@ export default async function SectionPlaceholder({ role, section }: { role: Memb
         <p className="mt-5 text-sm text-muted">Roles that can open it</p>
         <ul className="mt-2 flex max-w-md flex-wrap justify-center gap-1.5">
           {item.roles.map((allowed) => (
-            <li key={allowed} className="rounded-full bg-green-50 px-3 py-1 text-sm font-bold text-green">
+            <li key={allowed} className="rounded-full bg-white px-3 py-1 text-sm font-bold text-green">
               {ROLE_LABELS[allowed]}
             </li>
           ))}

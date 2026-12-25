@@ -32,7 +32,7 @@ export default function ErrorScreen({ art, title, text, children }: ErrorScreenP
 /** The same message inside the dashboard, where the sidebar stays in place. */
 export function DashboardErrorScreen({ art, title, text, children }: ErrorScreenProps) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-line bg-white px-6 py-12 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
       <ShelfArt kind={art} className="w-52 text-green" />
       <h1 className="type-h4 mt-6">{title}</h1>
       <p className="mt-2 max-w-sm text-sm text-balance text-muted">{text}</p>

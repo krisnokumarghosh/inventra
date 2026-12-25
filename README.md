@@ -12,8 +12,13 @@ Inventra is a multi-tenant inventory management system for retailers, distributo
 | Registration, login, logout | Done |
 | Create organization | Done. New organizations start on the free Starter plan |
 | Join organization | Not built yet |
-| Dashboard | Role-based sidebar and home page; the pages they open are placeholders |
-| Roles, stock, purchasing, sales, finance | Not built yet |
+| Dashboard | Role-based sidebar and home page. Sections that are not built yet show a placeholder |
+| Products and categories | Done |
+| Warehouses | Done: add, edit, archive. Bins are not built yet |
+| Stock | Done: levels, batches, expiry, opening stock and history |
+| Adjustments | Done: correct a count, change a condition, remove stock. There is no approval step yet |
+| Suppliers | Done: contact details, delivery and payment days, products with prices, cheapest supplier. Performance and payments need purchase orders first |
+| Transfers, purchase orders, sales, finance | Not built yet |
 
 ## Tech stack
 
@@ -102,7 +107,13 @@ inventra/
     │   │   └── loading.tsx    # shown while a page loads
     │   └── api/
     │       ├── auth/[...all]/ # Better Auth endpoints
-    │       └── organizations/ # read and create organizations
+    │       ├── organizations/ # read and create organizations
+    │       ├── products/      # list, add, edit and archive products
+    │       ├── categories/    # list, add and rename categories
+    │       ├── warehouses/    # list, add, edit and archive warehouses
+    │       ├── stock/         # stock levels, one product's stock, opening stock
+    │       ├── adjustments/   # list and make stock adjustments
+    │       └── suppliers/     # list, add, edit and archive suppliers, and their prices
     ├── components/
     │   ├── home/              # landing page sections, navbar, menu, footer
     │   ├── authentication/    # login and registration forms, log out
@@ -114,6 +125,12 @@ inventra/
     │   ├── auth-client.ts     # auth functions for the browser
     │   ├── prisma.ts          # database connection
     │   ├── dashboard-menu.ts  # which role can open which page
+    │   ├── product.ts         # product rules and who may edit, used by browser and server
+    │   ├── stock.ts           # stock rules and who may add it, used by browser and server
+    │   ├── adjustment.ts      # adjustment rules and reasons, used by browser and server
+    │   ├── warehouse.ts       # warehouse rules and plan limits, used by browser and server
+    │   ├── supplier.ts        # supplier rules and who may edit, used by browser and server
+    │   ├── list.ts            # filters and page numbers for every list
     │   ├── organization.ts    # organization options and rules, used by browser and server
     │   ├── actions/           # server actions the forms call
     │   ├── core/              # serverFetch, serverMutation and session helpers
@@ -135,6 +152,9 @@ The `(home)` folder name is only for grouping. It does not appear in the URL.
 6. **Navigation:** a full-screen animated menu. The navbar stays at the top and turns frosted when you scroll.
 7. **Messages:** toast notifications for success and errors.
 8. **Design:** the auth and onboarding screens follow the same style as the homepage.
+9. **Products:** search, filter, sort, add, edit and archive, with categories. Photos come from [Lummi](https://www.lummi.ai/license).
+10. **Warehouses, stock and adjustments:** see [How stock works](#how-stock-works).
+11. **Suppliers:** who the company buys from, what they charge, and which one is cheapest.
 
 ## How sign-up works
 
@@ -147,6 +167,20 @@ Rules: the password needs at least 8 characters. The phone number is optional, b
 
 Every new user has `isSuperAdmin: false`. Users cannot change it from a form or a request.
 
+## How stock works
+
+1. Nobody types a new number over an old one. Every change adds a row to `stock_movement`, and the amount in `stock` changes in the same transaction.
+2. Opening stock can be entered once per product, batch and warehouse. A second try is refused, so a double click cannot double the stock.
+3. The product is locked during a change, and the database refuses any amount below zero.
+4. A batch can be used up to and including its expiry date, in the organization's time zone. After that it counts as expired.
+5. A product is "low" when what is available is at or below its minimum, counted over all warehouses.
+6. An adjustment needs a reason. Changing a condition adds two rows, out of one condition and into the other, so the history always adds up.
+7. The adjustment form sends the number the person saw. If the stock is different by then, nothing changes and they are asked to look again.
+8. Each movement keeps the product's cost price of that moment. Stock value and FIFO are not calculated yet.
+9. Reserved and in transit stay at 0 until sales orders and transfers are built.
+
+Active warehouses per plan: Starter 1, Growth 5, Scale unlimited.
+
 ## Database tables
 
 | Table | Holds |
@@ -157,6 +191,15 @@ Every new user has `isSuperAdmin: false`. Users cannot change it from a form or 
 | `verification` | temporary codes (not used yet) |
 | `organization` | name, business email, type, currency, time zone, brand color, plan, status |
 | `member` | which user belongs to which organization, and their role |
+| `category` | product groups, up to two levels |
+| `product` | name, SKU, barcode, photo, unit, prices, stock levels, status |
+| `warehouse` | name, address, status |
+| `stock` | how much of a product, per batch, is in a warehouse now |
+| `stock_movement` | every change to stock. Rows are only added |
+| `stock_adjustment` | who corrected stock, how much and why. Rows are only added |
+| `supplier` | a business the company buys from: contact, delivery and payment days, status |
+| `supplier_product` | what a supplier charges for one product |
+| `audit_log` | who changed what, including refused attempts |
 
 To change a table, edit `prisma/schema.prisma`, then run:
 
@@ -188,6 +231,5 @@ There are no automated tests yet.
 
 - Join organization (invitations)
 - User roles and permissions
-- Dashboard
-- Products, warehouses and stock
+- Transfers, receiving and dispatch
 - Password reset

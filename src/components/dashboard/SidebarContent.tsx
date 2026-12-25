@@ -64,10 +64,12 @@ export default function SidebarContent({ organization, role, user, onNavigate }:
         ))}
       </nav>
 
-      <div className="mt-2 border-t border-white/20 pt-3">
-        <p className="truncate px-1 text-sm leading-tight font-bold">{user.name}</p>
-        <p className="mb-2.5 truncate px-1 text-sm text-white/70">{user.email}</p>
-        <SignOutButton className="h-9! w-full text-sm! max-lg:h-11!" />
+      <div className="mt-2 flex items-center gap-2 border-t border-white/20 pt-3 pl-1">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm leading-tight font-bold">{user.name}</p>
+          <p className="truncate text-sm text-white/70">{user.email}</p>
+        </div>
+        <SignOutButton iconOnly />
       </div>
     </>
   );

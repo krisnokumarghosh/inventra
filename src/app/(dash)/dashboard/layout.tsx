@@ -17,7 +17,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         Skip to content
       </a>
       <DashboardSideBar organization={{ name, brandColor }} role={membership.role} user={{ name: user.name, email: user.email }} />
-      <main id="content" className="flex min-w-0 flex-1 flex-col rounded-2xl bg-green-50 p-6 max-md:p-4">
+      <main id="content" className="flex min-w-0 flex-1 flex-col px-6 py-4 max-lg:px-0">
         {children}
       </main>
     </div>

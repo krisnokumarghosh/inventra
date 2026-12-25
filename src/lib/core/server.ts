@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
 
@@ -29,8 +30,10 @@ export const serverMutation = async <T = unknown>(
   return res.json() as Promise<T>;
 };
 
+/** For pages. Something that does not exist shows the 404 page. */
 export const serverFetch = async <T>(path: string): Promise<T> => {
   const res = await request(path);
+  if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`GET ${path} failed with status ${res.status}`);
 
   return res.json() as Promise<T>;
