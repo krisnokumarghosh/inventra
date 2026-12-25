@@ -10,15 +10,6 @@ import { actionClass } from "@/lib/styles";
 
 const MODULES = [
   {
-    key: "stock",
-    tone: "bg-teal text-white",
-    rail: "Inventory",
-    title: "Know exactly what you have, where it is, and what it's worth.",
-    sub: "One living stock ledger for every SKU.",
-    desc: "Track available, reserved, damaged, quarantined, in-transit, and expired quantities across batches, serials, bins, and units of measure — with a complete audit trail behind every movement.",
-    link: "Explore inventory",
-  },
-  {
     key: "procurement",
     tone: "bg-plum text-white",
     rail: "Procurement",
@@ -54,15 +45,7 @@ const MODULES = [
     desc: "Maintain FIFO cost layers and recalculate WAC after every receipt. See real COGS, gross profit, holding costs, and inventory valuation by product and warehouse.",
     link: "Explore finance",
   },
-  {
-    key: "intelligence",
-    tone: "bg-teal-200 text-ink",
-    rail: "Intelligence",
-    title: "Spot risk early and turn stock data into decisions.",
-    sub: "Signals that tell your team what to do next.",
-    desc: "Low-stock predictions, automatic reorder suggestions, fast and slow movers, dead stock, stock aging, and expiry reports — with dashboards and exports your team will actually use.",
-    link: "Explore intelligence",
-  },
+ 
 ];
 
 /** Each module sticks in place while the next one slides over and dims it. */

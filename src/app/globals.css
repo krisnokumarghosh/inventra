@@ -173,3 +173,62 @@
     }
   }
 }
+
+/* Inventra notifications: a hairline card with a header row, under the navbar. */
+.inventra-toasts.toast-region {
+  top: 5rem;
+}
+
+.inventra-toasts .toast {
+  display: block;
+  border: 1px solid var(--color-ink);
+  border-radius: 0;
+  background: var(--color-paper);
+  padding: 0;
+  box-shadow: none;
+}
+
+.inventra-toasts .toast__indicator {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  padding: 0;
+}
+
+.inventra-toasts .toast__content {
+  align-items: stretch;
+}
+
+.inventra-toasts .toast__title {
+  border-bottom: 1px solid var(--color-ink);
+  padding: 0.625rem 3rem 0.625rem 2.25rem;
+  color: var(--color-ink);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.inventra-toasts .toast__description {
+  padding: 0.875rem 1rem;
+  color: var(--color-ink);
+  line-height: 1.4;
+}
+
+.inventra-toasts .toast__close-button {
+  top: 0.5rem;
+  inset-inline-end: 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.inventra-toasts .toast[data-frontmost="true"] .toast__close-button,
+.inventra-toasts .toast[data-expanded="true"] .toast__close-button {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.inventra-toasts .toast__close-button:hover {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
