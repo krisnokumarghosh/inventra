@@ -32,7 +32,7 @@ export function SlideImage({
   direction: number;
   sizes: string;
 }) {
-  const image = "object-cover grayscale";
+  const image = "object-cover";
   return (
     <>
       <Image src={previous.image} alt="" fill sizes={sizes} className={image} />
@@ -53,16 +53,26 @@ export function SlideImage({
 }
 
 const arrowClass =
-  "grid size-8 min-w-0 place-items-center rounded-none border-0 bg-ink p-0 text-white transition-colors duration-300 hover:bg-teal data-[hovered=true]:bg-teal";
+  "grid h-11 w-13 min-w-0 cursor-pointer place-items-center shape-pill border-0 bg-ink p-0 text-white transition-[background-color,opacity] duration-300 hover:bg-green data-[hovered=true]:bg-green data-[disabled=true]:opacity-40";
 
-export function SliderControls({ label, go }: { label: string; go: (direction: 1 | -1) => void }) {
+export function SliderControls({
+  label,
+  go,
+  atStart = false,
+  atEnd = false,
+}: {
+  label: string;
+  go: (direction: 1 | -1) => void;
+  atStart?: boolean;
+  atEnd?: boolean;
+}) {
   return (
     <div className="flex gap-2">
-      <Button variant="ghost" aria-label={`Previous ${label}`} onPress={() => go(-1)} className={arrowClass}>
-        <ArrowLeft aria-hidden="true" />
+      <Button variant="ghost" aria-label={`Previous ${label}`} isDisabled={atStart} onPress={() => go(-1)} className={arrowClass}>
+        <ArrowLeft aria-hidden="true" className="size-5" />
       </Button>
-      <Button variant="ghost" aria-label={`Next ${label}`} onPress={() => go(1)} className={arrowClass}>
-        <ArrowRight aria-hidden="true" />
+      <Button variant="ghost" aria-label={`Next ${label}`} isDisabled={atEnd} onPress={() => go(1)} className={arrowClass}>
+        <ArrowRight aria-hidden="true" className="size-5" />
       </Button>
     </div>
   );

@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, type ElementType } from "react";
 import { animate, useInView, useReducedMotion } from "motion/react";
 import { EASE_OUT } from "@/lib/styles";
 
-/** Slides text up line by line from behind a mask when it scrolls into view. */
+/** Slides text up line by line from behind a mask when it scrolls into view. Words between *asterisks* are set in serif italic. */
 export default function RevealText({
   text,
   as: Tag = "p",
@@ -38,14 +38,19 @@ export default function RevealText({
     });
   }, [inView, reduce, delay, text]);
 
+  // Odd parts sit between asterisks.
+  const words = text
+    .split("*")
+    .flatMap((part, i) => part.split(" ").filter(Boolean).map((word) => ({ word, accent: i % 2 === 1 })));
+
   return (
     <Tag ref={ref} className={className}>
-      {text.split(" ").map((word, i) => (
+      {words.map(({ word, accent }, i) => (
         <Fragment key={`${word}-${i}`}>
-          <span className="my-[-0.2em] inline-block overflow-hidden py-[0.2em] align-top">
+          <span className="-mx-[0.12em] my-[-0.2em] inline-block overflow-hidden px-[0.12em] py-[0.2em] align-top">
             <span
               data-word
-              className="inline-block motion-reduce:transform-none!"
+              className={`inline-block motion-reduce:transform-none! ${accent ? "type-accent" : ""}`}
               style={{ transform: "translateY(130%)" }}
             >
               {word}

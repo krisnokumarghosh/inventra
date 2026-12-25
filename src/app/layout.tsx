@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
 import "./globals.css";
 import InventraToasts from "@/components/ui/InventraToasts";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+import { fontVariables } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   title: "Inventra — Inventory management, clearly",
@@ -16,11 +11,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${fontVariables} h-full antialiased`}>
       {/* Browser extensions (e.g. ColorZilla) add attributes to <body> before React loads. */}
       <body
         suppressHydrationWarning
-        className="flex min-h-full flex-col overflow-x-clip bg-paper font-sans text-base leading-[1.2] text-ink"
+        className="flex min-h-full flex-col overflow-x-clip bg-paper font-sans text-lg font-medium text-ink"
       >
         <InventraToasts />
         {children}
@@ -28,6 +23,3 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
-
-
-

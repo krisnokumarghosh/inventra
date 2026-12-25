@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> = {
   ledger: {
-    bg: "var(--color-teal)",
+    bg: "var(--color-green)",
     ink: "#fff",
     art: (
       <>
@@ -15,8 +15,8 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
     ),
   },
   warehouse: {
-    bg: "var(--color-plum)",
-    ink: "#fff",
+    bg: "var(--color-caramel)",
+    ink: "var(--color-ink)",
     art: (
       <>
         <path d="M18 58 64 28l46 30v44H18V58Z" fill="currentColor" opacity=".22" />
@@ -27,7 +27,7 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
     ),
   },
   purchase: {
-    bg: "var(--color-crimson)",
+    bg: "var(--color-ink)",
     ink: "#fff",
     art: (
       <>
@@ -44,13 +44,13 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
         />
         <path d="M44 42h40M44 58h40M44 74h22" stroke="currentColor" strokeWidth="4" />
         <circle cx="88" cy="86" r="20" fill="currentColor" />
-        <path d="m79 86 6 6 12-13" stroke="var(--color-crimson)" strokeWidth="4" fill="none" />
+        <path d="m79 86 6 6 12-13" stroke="var(--color-ink)" strokeWidth="4" fill="none" />
       </>
     ),
   },
   fulfillment: {
-    bg: "var(--color-pumpkin)",
-    ink: "#fff",
+    bg: "var(--color-lime)",
+    ink: "var(--color-ink)",
     art: (
       <>
         <path
@@ -70,8 +70,8 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
     ),
   },
   valuation: {
-    bg: "var(--color-goldenrod)",
-    ink: "#1e1c1d",
+    bg: "var(--color-yellow)",
+    ink: "var(--color-ink)",
     art: (
       <>
         <ellipse cx="64" cy="38" rx="34" ry="13" fill="currentColor" opacity=".3" />
@@ -99,8 +99,8 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
     ),
   },
   reorder: {
-    bg: "var(--color-teal-200)",
-    ink: "#1e1c1d",
+    bg: "var(--color-sand)",
+    ink: "var(--color-ink)",
     art: (
       <>
         <path d="M22 92h84" stroke="currentColor" strokeWidth="4" />
@@ -113,7 +113,7 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
     ),
   },
   expiry: {
-    bg: "#055e74",
+    bg: "var(--color-green-400)",
     ink: "#fff",
     art: (
       <>
@@ -141,8 +141,8 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
     ),
   },
   roles: {
-    bg: "var(--color-plum-400)",
-    ink: "#1e1c1d",
+    bg: "var(--color-lime-100)",
+    ink: "var(--color-ink)",
     art: (
       <>
         <path
@@ -176,8 +176,8 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
           strokeWidth="4"
         />
         <path d="M38 42h36M38 58h52M38 74h52M38 90h28" stroke="currentColor" strokeWidth="4" />
-        <rect x="72" y="34" width="22" height="14" fill="var(--color-teal-200)" />
-        <rect x="72" y="82" width="10" height="10" fill="var(--color-pumpkin)" />
+        <rect x="72" y="34" width="22" height="14" fill="var(--color-sand)" />
+        <rect x="72" y="82" width="10" height="10" fill="var(--color-lime)" />
       </>
     ),
   },
@@ -199,7 +199,7 @@ export function TickerArt({ kind }: { kind: string }) {
   const icon = TICKER_ICONS[kind] ?? TICKER_ICONS.ledger;
   return (
     <svg viewBox="0 0 128 128" role="img" aria-hidden="true">
-      <rect width="128" height="128" rx="4" fill={icon.bg} />
+      <rect width="128" height="128" rx="24" fill={icon.bg} />
       <g color={icon.ink}>{icon.art}</g>
     </svg>
   );

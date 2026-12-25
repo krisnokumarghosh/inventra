@@ -1,21 +1,9 @@
-/** Full-width, widely tracked brand lettering used in the hero and footer. */
+/** Heavy brand lettering. Set the size with a height class and the colour with a text class. */
 export default function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 1394 93"
-      role="img"
-      aria-label="Inventra 360"
-      className={`block h-auto w-full overflow-visible ${className}`}
-    >
-      <text
-        x="0"
-        y="89"
-        fontSize="122"
-        textLength="1394"
-        lengthAdjust="spacing"
-        className="fill-current font-sans font-light"
-      >
-        INVENTRA+360
+    <svg viewBox="0 0 520 74" role="img" aria-label="Inventra" className={`block w-auto ${className}`}>
+      <text x="0" y="73" fontSize="100" textLength="520" lengthAdjust="spacingAndGlyphs" className="fill-current font-sans font-black">
+        INVENTRA
       </text>
     </svg>
   );

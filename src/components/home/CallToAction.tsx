@@ -1,23 +1,26 @@
-import { Link } from "@heroui/react";
+import Image from "next/image";
+import { GetStartedLink, LoginLink } from "@/components/home/AccountLinks";
 import RevealText from "@/components/home/RevealText";
-import PlusIcon from "@/components/ui/PlusIcon";
-import { actionClass } from "@/lib/styles";
 
 export default function CallToAction() {
   return (
-    <section id="demo" className="grid grid-cols-12 items-end gap-x-4 gap-y-12 bg-ink px-6 py-40 text-white max-md:px-4 max-md:py-20">
-      <RevealText
-        as="h2"
-        text="Let’s put your inventory to work."
-        className="type-display col-span-7 m-0 font-normal max-md:col-span-12"
-      />
-      <Link
-        href="/register"
-        className={`${actionClass} col-span-3 col-start-10 w-full justify-between bg-pumpkin px-6 py-8 text-white transition-colors duration-300 hover:bg-pumpkin-600 hover:text-white max-md:col-span-12 max-md:col-start-1`}
-      >
-        Get started
-        <PlusIcon />
-      </Link>
+    <section id="demo" className="grid scroll-mt-20 grid-cols-2 items-center gap-x-4 gap-y-12 px-10 pt-16 pb-28 max-md:grid-cols-1 max-md:px-4 max-md:py-16">
+      <div>
+        <RevealText as="h2" text="Let’s put your inventory *to work*" className="type-h1 max-w-2xl" />
+        <div className="mt-8 flex flex-wrap gap-3">
+          <GetStartedLink tone="yellow" />
+          <LoginLink tone="outline" />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="relative aspect-4/5 overflow-hidden rounded-2xl">
+          <Image src="/images/lummi/slider-1.avif" alt="A forklift between rows of pallets" fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover" />
+        </div>
+        <div className="relative mt-24 aspect-4/5 overflow-hidden rounded-2xl max-md:mt-12">
+          <Image src="/images/lummi/slider-4.avif" alt="A labelled box on a pallet" fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover" />
+        </div>
+      </div>
     </section>
   );
 }

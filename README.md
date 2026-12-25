@@ -10,8 +10,10 @@ Inventra is a multi-tenant inventory management system for retailers, distributo
 | --- | --- |
 | Landing page | Done (the figures and testimonials are sample content) |
 | Registration, login, logout | Done |
-| Onboarding page | Screen done. "Create" and "Join" organization do nothing yet |
-| Organizations, roles, stock, purchasing, sales, finance | Not built yet |
+| Create organization | Done. New organizations start on the free Starter plan |
+| Join organization | Not built yet |
+| Dashboard | Role-based sidebar and home page; the pages they open are placeholders |
+| Roles, stock, purchasing, sales, finance | Not built yet |
 
 ## Tech stack
 
@@ -40,6 +42,7 @@ Inventra is a multi-tenant inventory management system for retailers, distributo
    DIRECT_URL=            # Neon direct connection string (not used by the code yet)
    BETTER_AUTH_SECRET=    # long random string
    BETTER_AUTH_URL=http://localhost:3000
+   NEXT_PUBLIC_BASE_URL=http://localhost:3000   # the site's own address, used by serverFetch and serverMutation
    ```
 
 3. Create the database tables and generate the Prisma client:
@@ -84,27 +87,39 @@ inventra/
 ├── public/images/             # photos
 └── src/
     ├── app/                   # routes: one folder = one URL
-    │   ├── layout.tsx         # root layout: font and toasts
+    │   ├── layout.tsx         # root layout: fonts and toasts
     │   ├── globals.css        # colors, text sizes, toast styles
+    │   ├── error.tsx          # shown when a page fails (global-error.tsx if the root layout fails)
+    │   ├── not-found.tsx      # 404 page
     │   ├── (home)/            # public pages with navbar and footer
     │   │   ├── page.tsx       # /
     │   │   ├── register/      # /register
     │   │   ├── login/         # /login
-    │   │   └── onboarding/    # /onboarding (signed-in users only)
-    │   └── api/auth/[...all]/ # Better Auth endpoints
+    │   │   └── onboarding/    # /onboarding and /onboarding/create (signed-in users only)
+    │   ├── (dash)/dashboard/  # /dashboard (organization members only)
+    │   │   ├── owner/         # one folder per role: owner, admin, sales-manager, ...
+    │   │   ├── layout.tsx     # sidebar and content panel
+    │   │   └── loading.tsx    # shown while a page loads
+    │   └── api/
+    │       ├── auth/[...all]/ # Better Auth endpoints
+    │       └── organizations/ # read and create organizations
     ├── components/
-    │   ├── home/              # landing page sections
-    │   ├── layout/            # navbar, menu, footer, smooth scroll
-    │   ├── auth/              # login and registration forms
-    │   ├── onboarding/        # organization choice, log out
+    │   ├── home/              # landing page sections, navbar, menu, footer
+    │   ├── authentication/    # login and registration forms, log out
+    │   ├── dashboard/         # sidebar, page header, dashboard pages
+    │   ├── onboarding/        # organization choice and creation
     │   └── ui/                # small shared pieces
     ├── lib/
     │   ├── auth.ts            # Better Auth setup (server)
     │   ├── auth-client.ts     # auth functions for the browser
     │   ├── prisma.ts          # database connection
+    │   ├── dashboard-menu.ts  # which role can open which page
+    │   ├── organization.ts    # organization options and rules, used by browser and server
+    │   ├── actions/           # server actions the forms call
+    │   ├── core/              # serverFetch, serverMutation and session helpers
     │   ├── validation.ts      # form rules, used by browser and server
     │   ├── toasts.tsx         # successToast() and errorToast()
-    │   └── styles.ts          # shared button styles and easing
+    │   └── styles.ts          # shared input style and easing
     └── generated/prisma/      # created by `prisma generate`, not in Git
 ```
 
@@ -112,12 +127,12 @@ The `(home)` folder name is only for grouping. It does not appear in the URL.
 
 ## What we did
 
-1. **Landing page:** built the homepage with animations, styled after [leadershipanddesign.org](https://www.leadershipanddesign.org/).
+1. **Landing page:** built the homepage with animations, with a green and yellow theme styled after [remofrit.be](https://www.remofrit.be/).
 2. **Database and auth:** set up Better Auth, Prisma and Neon PostgreSQL.
 3. **Registration:** name, email, password and an optional phone number.
 4. **Login:** after registering or logging in, the user goes to `/onboarding`.
 5. **Onboarding:** two choices, "Create organization" and "Join organization".
-6. **Navigation:** a full-screen animated menu. The navbar hides when you scroll down.
+6. **Navigation:** a full-screen animated menu. The navbar stays at the top and turns frosted when you scroll.
 7. **Messages:** toast notifications for success and errors.
 8. **Design:** the auth and onboarding screens follow the same style as the homepage.
 
@@ -140,6 +155,8 @@ Every new user has `isSuperAdmin: false`. Users cannot change it from a form or 
 | `account` | login method and hashed password |
 | `session` | who is signed in |
 | `verification` | temporary codes (not used yet) |
+| `organization` | name, business email, type, currency, time zone, brand color, plan, status |
+| `member` | which user belongs to which organization, and their role |
 
 To change a table, edit `prisma/schema.prisma`, then run:
 
@@ -169,7 +186,7 @@ There are no automated tests yet.
 
 ## Next steps
 
-- Create and join organization
+- Join organization (invitations)
 - User roles and permissions
 - Dashboard
 - Products, warehouses and stock

@@ -1,106 +1,84 @@
-"use client";
-
-import { useRef } from "react";
-import { Link } from "@heroui/react";
-import { useLenis } from "lenis/react";
-import { MODULE_ART } from "@/components/home/art/ModuleArt";
+import Image from "next/image";
 import RevealText from "@/components/home/RevealText";
-import PlusBox from "@/components/ui/PlusBox";
-import { actionClass } from "@/lib/styles";
+import ScrollText from "@/components/home/ScrollText";
+import Seal from "@/components/home/Seal";
+import PillLink, { type PillTone } from "@/components/ui/Pill";
 
-const MODULES = [
+const MODULES: { name: string; title: string; desc: string; link: string; image: string; alt: string; nameClass: string; pill: PillTone }[] = [
   {
-    key: "procurement",
-    tone: "bg-plum text-white",
-    rail: "Procurement",
+    name: "Procurement",
     title: "Buy smarter, receive faster, and stop chasing purchase orders.",
-    sub: "From requisition to goods received, in one flow.",
     desc: "Compare supplier quotes, issue purchase orders, receive partially or fully with GRN, and keep outstanding payables and supplier performance side by side.",
     link: "Explore procurement",
+    image: "/images/lummi/breakout.avif",
+    alt: "A packing desk with labelled boxes, a scanner and a checklist",
+    nameClass: "text-green",
+    pill: "yellow",
   },
   {
-    key: "fulfillment",
-    tone: "bg-crimson text-white",
-    rail: "Fulfillment",
+    name: "Fulfillment",
     title: "Promise confidently. Reserve, pick, and dispatch without overselling.",
-    sub: "Every order flows from reservation to dispatch.",
     desc: "Reserve stock safely under concurrency, handle partial fulfillment and backorders, and block expired batches before they ever leave the warehouse.",
     link: "Explore fulfillment",
+    image: "/images/lummi/slider-4.avif",
+    alt: "A barcode label on a cardboard box ready to ship",
+    nameClass: "text-lime-700",
+    pill: "lime",
   },
   {
-    key: "warehouse",
-    tone: "bg-goldenrod text-ink",
-    rail: "Warehouses",
+    name: "Warehouses",
     title: "Run every warehouse, bin, and transfer from one clear view.",
-    sub: "Multi-warehouse visibility without the spreadsheets.",
-    desc: "Request, approve, dispatch, and receive inter-warehouse transfers — including partial receipts and discrepancy handling — plus cycle counts and variance adjustments.",
+    desc: "Request, approve, dispatch, and receive inter-warehouse transfers, including partial receipts and discrepancy handling, plus cycle counts and variance adjustments.",
     link: "Explore warehouses",
+    image: "/images/lummi/slider-1.avif",
+    alt: "A forklift moving between pallets in a large warehouse",
+    nameClass: "text-caramel-700",
+    pill: "caramel",
   },
   {
-    key: "finance",
-    tone: "bg-pumpkin text-white",
-    rail: "Finance",
+    name: "Finance",
     title: "Costs and margins you can defend, down to the last unit.",
-    sub: "FIFO and weighted average cost, calculated properly.",
     desc: "Maintain FIFO cost layers and recalculate WAC after every receipt. See real COGS, gross profit, holding costs, and inventory valuation by product and warehouse.",
     link: "Explore finance",
+    image: "/images/lummi/article-2.avif",
+    alt: "A finance officer reviewing figures on a laptop",
+    nameClass: "text-ink",
+    pill: "dark",
   },
- 
 ];
 
-/** Each module sticks in place while the next one slides over and dims it. */
+/** Photo cards, each with a white text card set into its lower corner. */
 export default function Modules() {
-  const list = useRef<HTMLDivElement>(null);
-
-  useLenis(() => {
-    const rows = list.current?.children;
-    if (!rows) return;
-    Array.from(rows).forEach((row, i) => {
-      const next = rows[i + 1];
-      if (!next) return;
-      const covered = 1 - next.getBoundingClientRect().top / window.innerHeight;
-      const dim = row.lastElementChild as HTMLElement;
-      dim.style.opacity = String(0.45 * Math.min(1, Math.max(0, covered)));
-    });
-  });
-
   return (
-    <div id="modules" ref={list} className="relative bg-ink">
-      {MODULES.map((m, i) => (
-        <article
-          key={m.key}
-          className="group relative grid grid-cols-[4.65%_45.35%_1fr] border-b border-white bg-ink text-white max-md:grid-cols-1 md:sticky md:top-[min(0px,100svh-61.4rem)] md:h-[61.4rem]"
-        >
-          <div
-            className={`flex flex-col items-center justify-between px-2 py-12 text-base max-md:flex-row max-md:px-4 max-md:py-4 ${m.tone}`}
-          >
-            <span>0{i + 1}</span>
-            <span className="uppercase md:rotate-180 md:[writing-mode:vertical-rl]">{m.rail}</span>
-          </div>
+    <section id="modules" className="scroll-mt-20 px-10 py-28 max-md:px-4 max-md:py-16">
+      <RevealText as="h2" text="One system for *all your stock*" className="type-h2 max-w-4xl" />
+      <ScrollText
+        text="Four connected modules cover the whole journey, from the first supplier quote to the profit on the last unit sold."
+        className="mt-5 max-w-2xl"
+      />
 
-          <div className="flex min-w-0 flex-col justify-between gap-16 px-12 pt-12 pb-20 max-md:gap-8 max-md:px-4 max-md:pt-6 max-md:pb-10">
-            <RevealText as="h2" text={m.title} className="type-h2 m-0 max-w-136 font-normal" />
-            <div className="pr-4">
-              <h3 className="type-h3 m-0 mb-4 font-normal">{m.sub}</h3>
-              <p className="m-0 text-[1.125rem] leading-[1.4] text-muted-dark">{m.desc}</p>
-              <Link href="#demo" className={`${actionClass} mt-8 text-white hover:text-white`}>
-                <PlusBox className={m.tone} />
-                {m.link}
-              </Link>
+      <div className="relative mt-14 grid grid-cols-2 gap-4 max-md:mt-10 max-md:grid-cols-1">
+        <Seal className="absolute top-0 left-1/2 z-1 -translate-x-1/2 -translate-y-1/2 max-md:hidden" />
+        {MODULES.map((module) => (
+          <article key={module.name} className="group relative flex min-h-180 items-end overflow-hidden rounded-2xl bg-sand p-10 max-md:min-h-150 max-md:p-4">
+            <Image
+              src={module.image}
+              alt={module.alt}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-cover transition-transform duration-1000 ease-ld group-hover:scale-105"
+            />
+            <div className="relative w-full max-w-114 rounded-2xl bg-white p-6 max-md:p-5">
+              <h3 className={`text-[1.75rem] leading-none font-black tracking-tight uppercase ${module.nameClass}`}>{module.name}</h3>
+              <p className="type-h4 mt-4">{module.title}</p>
+              <p className="mt-3 text-base">{module.desc}</p>
+              <PillLink href="#demo" tone={module.pill} className="mt-5">
+                {module.link}
+              </PillLink>
             </div>
-          </div>
-
-          <div
-            className={`flex items-center justify-center overflow-hidden border-l border-white p-8 max-md:aspect-square max-md:border-l-0 ${m.tone}`}
-          >
-            <div className="w-full max-w-176 transition-transform duration-1000 ease-ld group-hover:scale-105 [&_svg]:h-auto [&_svg]:w-full">
-              {MODULE_ART[m.key]}
-            </div>
-          </div>
-
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black opacity-0" />
-        </article>
-      ))}
-    </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
