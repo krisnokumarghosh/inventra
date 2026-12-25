@@ -12,3 +12,7 @@ export const actionClass =
 
 /** Solid ink button, e.g. "All articles". */
 export const inkButtonClass = `${actionClass} bg-ink p-3 pl-4 text-white transition-colors duration-300 hover:bg-teal hover:text-white`;
+
+/** Full-width call to action: label on the left, plus on the right. Add a background colour. */
+export const blockButtonClass =
+  "group flex h-18 w-full items-center justify-between gap-4 rounded-none px-5 text-[1.25rem] font-medium text-white uppercase transition-colors duration-300 data-[hovered=true]:bg-ink hover:bg-ink";

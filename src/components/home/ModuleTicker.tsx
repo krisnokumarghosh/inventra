@@ -14,7 +14,7 @@ export default function ModuleTicker() {
       </div>
 
       <div className="col-span-9 overflow-hidden mask-l-from-85% max-lg:col-span-12">
-        <ul className="m-0 flex w-max animate-marquee list-none p-0 group-hover:[animation-play-state:paused]">
+        <ul className="m-0 flex w-max animate-marquee list-none p-0 group-hover:paused">
           {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
             <li
               key={`${item.key}-${i}`}

@@ -42,3 +42,5 @@ next-env.d.ts
 
 # product requirements (kept local)
 /PRD.md
+
+/src/generated/prisma
