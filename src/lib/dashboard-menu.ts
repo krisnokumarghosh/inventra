@@ -109,7 +109,7 @@ const MENU: MenuGroup[] = [
       {
         slug: "warehouses",
         label: "Warehouses",
-        description: "Your warehouses and the bins inside them.",
+        description: "The places where you keep your stock.",
         icon: Warehouse,
         roles: [...EVERY_AREA, "INVENTORY_MANAGER", "WAREHOUSE_MANAGER"],
       },

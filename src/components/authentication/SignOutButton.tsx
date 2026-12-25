@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@heroui/react";
+import { LogOut } from "lucide-react";
 import LogoutConfirmModal from "@/components/dashboard/LogoutConfirmModal";
 import { authClient } from "@/lib/auth-client";
 import { errorToast } from "@/lib/toasts";
 
-export default function SignOutButton({ className = "" }: { className?: string }) {
+export default function SignOutButton({ iconOnly }: { iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const router = useRouter();
@@ -26,9 +27,21 @@ export default function SignOutButton({ className = "" }: { className?: string }
 
   return (
     <>
-      <Button variant="ghost" onPress={() => setOpen(true)} className={`h-11.5 min-w-0 cursor-pointer shape-pill bg-mist px-6 text-lg font-bold text-ink transition-colors duration-300 hover:bg-line data-[hovered=true]:bg-line ${className}`}>
-        Log out
-      </Button>
+      {iconOnly ? (
+        <Button
+          isIconOnly
+          variant="ghost"
+          aria-label="Log out"
+          onPress={() => setOpen(true)}
+          className="size-9 min-w-0 shrink-0 cursor-pointer rounded-lg bg-white/10 text-white transition-colors duration-300 hover:bg-white/20 data-[hovered=true]:bg-white/20 max-lg:size-11"
+        >
+          <LogOut aria-hidden="true" className="size-4" />
+        </Button>
+      ) : (
+        <Button variant="ghost" onPress={() => setOpen(true)} className="h-11.5 min-w-0 cursor-pointer shape-pill bg-mist px-6 text-lg font-bold text-ink transition-colors duration-300 hover:bg-line data-[hovered=true]:bg-line">
+          Log out
+        </Button>
+      )}
       <LogoutConfirmModal isOpen={open} pending={pending} onOpenChange={setOpen} onConfirm={signOut} />
     </>
   );

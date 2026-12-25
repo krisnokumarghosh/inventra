@@ -7,8 +7,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import SubmitButton from "@/components/authentication/SubmitButton";
 import BrandColorField from "@/components/onboarding/BrandColorField";
-import Dropdown, { type DropdownOption } from "@/components/onboarding/Dropdown";
-import Field, { messageId } from "@/components/onboarding/Field";
+import Dropdown, { type DropdownOption } from "@/components/ui/Dropdown";
+import Field, { messageId } from "@/components/ui/Field";
 import StepProgress from "@/components/onboarding/StepProgress";
 import { createOrganization } from "@/lib/actions/organization";
 import {
