@@ -1,11 +1,12 @@
-import Breakout from "@/components/home/Breakout";
+import Businesses from "@/components/home/Businesses";
 import CallToAction from "@/components/home/CallToAction";
-import Hero from "@/components/home/Hero";
 import Dashboard from "@/components/home/Dashboard";
-import ModuleTicker from "@/components/home/ModuleTicker";
+import Hero from "@/components/home/Hero";
 import Modules from "@/components/home/Modules";
+import ModuleTicker from "@/components/home/ModuleTicker";
 import Plans from "@/components/home/Plans";
 import Roles from "@/components/home/Roles";
+import Safeguards from "@/components/home/Safeguards";
 import Testimonials from "@/components/home/Testimonials";
 import Workflow from "@/components/home/Workflow";
 
@@ -14,16 +15,14 @@ export default function Home() {
     <main>
       <Hero />
       <ModuleTicker />
-      <Dashboard />
-      {/* Scopes the pinned breakout so it releases after the modules. */}
-      <div>
-        <Breakout />
-        <Modules />
-      </div>
+      <Modules />
       <Workflow />
+      <Businesses />
+      <Dashboard />
+      <Roles />
+      <Safeguards />
       <Plans />
       <Testimonials />
-      <Roles />
       <CallToAction />
     </main>
   );

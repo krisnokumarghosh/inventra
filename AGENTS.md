@@ -40,8 +40,11 @@ Run lint, type check, and build before calling a change done. There are no tests
 ## Layout
 
 - `src/app/`: routes, the root `layout.tsx`, and `globals.css` (design tokens). `(home)/layout.tsx` adds the navbar, footer, and smooth scrolling to public pages
-- `src/components/home/`: homepage sections only, composed in `src/app/(home)/page.tsx`
-- `src/components/layout/`: navbar, footer, newsletter, smooth scrolling
+- `src/app/(dash)/dashboard/`: one folder per member role. `src/lib/dashboard-menu.ts` lists what each role can open
+- `src/components/home/`: homepage sections, composed in `src/app/(home)/page.tsx`, plus the navbar, footer, newsletter, and smooth scrolling
+- `src/components/authentication/`: login, registration, and log out
+- `src/components/onboarding/`: creating or joining an organization
+- `src/components/dashboard/`: sidebar, page header, and other shared dashboard pieces. Put views for one role in a folder named after it, such as `dashboard/sales-manager/`
 - `src/components/ui/`: small shared pieces
 - `src/lib/`: shared values such as easing curves and button classes
 

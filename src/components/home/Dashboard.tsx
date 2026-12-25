@@ -1,10 +1,11 @@
 import RevealText from "@/components/home/RevealText";
+import ScrollText from "@/components/home/ScrollText";
 
 const KPIS = [
-  { label: "Stock value", value: "৳4.82M", note: "FIFO, all warehouses", tone: "bg-teal-100" },
-  { label: "Low-stock items", value: "14", note: "Reorder suggested", tone: "bg-goldenrod-100" },
-  { label: "Expiring in 30 days", value: "9", note: "Batches to move first", tone: "bg-crimson-100" },
-  { label: "Open purchase orders", value: "23", note: "5 partially received", tone: "bg-plum-100" },
+  { label: "Stock value", value: "৳4.82M", note: "FIFO, all warehouses", tone: "bg-green text-white" },
+  { label: "Low-stock items", value: "14", note: "Reorder suggested", tone: "bg-yellow" },
+  { label: "Expiring in 30 days", value: "9", note: "Batches to move first", tone: "bg-sand" },
+  { label: "Open purchase orders", value: "23", note: "5 partially received", tone: "bg-lime" },
 ];
 
 const STOCK = [
@@ -16,11 +17,11 @@ const STOCK = [
 ];
 
 const STATUS_TONE: Record<string, string> = {
-  Healthy: "bg-teal-100",
-  "Low stock": "bg-goldenrod-200",
-  "Near expiry": "bg-pumpkin-200",
-  "Out of stock": "bg-crimson-200",
-  "Dead stock": "bg-plum-200",
+  Healthy: "bg-green-100",
+  "Low stock": "bg-yellow",
+  "Near expiry": "bg-sand",
+  "Out of stock": "bg-danger-100",
+  "Dead stock": "bg-mist",
 };
 
 const AGING = [
@@ -31,37 +32,33 @@ const AGING = [
   { bucket: "180+ days", share: 5 },
 ];
 
-const head = "border-b border-ink py-3 pr-4 text-left text-base font-medium text-muted uppercase";
-const cell = "border-b border-ink py-4 pr-4";
+const head = "border-b border-line py-3 pr-4 text-left text-base font-medium text-muted";
+const cell = "border-b border-line py-4 pr-4";
 
 export default function Dashboard() {
   return (
-    <section id="dashboard" className="px-6 py-30 max-md:px-4 max-md:py-16">
-      <div className="grid grid-cols-12 items-start gap-x-4 gap-y-6">
-        <RevealText
-          as="h2"
-          text="Your whole stock position on one screen."
-          className="type-h2 col-span-5 m-0 font-normal max-md:col-span-12"
-        />
-        <RevealText
+    <section id="dashboard" className="scroll-mt-20 px-10 py-28 max-md:px-4 max-md:py-16">
+      <div className="grid grid-cols-12 items-end gap-x-4 gap-y-6">
+        <RevealText as="h2" text="Your whole stock position on *one screen*" className="type-h2 col-span-7 max-md:col-span-12" />
+        <ScrollText
           text="See what is available, reserved, running low, or about to expire in every warehouse, and act before it becomes a loss."
-          className="type-large col-span-5 col-start-8 m-0 max-md:col-span-12 max-md:col-start-1"
+          className="col-span-4 col-start-9 max-md:col-span-12 max-md:col-start-1"
         />
       </div>
 
-      <dl className="mt-20 mb-0 grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-md:mt-10">
+      <dl className="mt-14 grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-md:mt-10">
         {KPIS.map((kpi) => (
-          <div key={kpi.label} className={`flex flex-col gap-6 p-6 max-md:p-4 ${kpi.tone}`}>
-            <dt className="text-base font-medium uppercase">{kpi.label}</dt>
-            <dd className="type-h2 m-0">{kpi.value}</dd>
-            <dd className="m-0 text-[1.125rem] leading-tight">{kpi.note}</dd>
+          <div key={kpi.label} className={`flex flex-col rounded-2xl p-6 max-md:p-4 ${kpi.tone}`}>
+            <dt className="type-h4">{kpi.label}</dt>
+            <dd className="type-h2 mt-14 max-md:mt-10">{kpi.value}</dd>
+            <dd className="mt-2 text-base">{kpi.note}</dd>
           </div>
         ))}
       </dl>
 
       <div className="mt-4 grid grid-cols-12 gap-4">
-        <div className="col-span-8 overflow-x-auto border border-ink p-6 max-lg:col-span-12 max-md:p-4">
-          <table className="w-full border-collapse text-[1.125rem] leading-tight whitespace-nowrap">
+        <div className="col-span-8 overflow-x-auto rounded-2xl border border-line p-8 max-lg:col-span-12 max-md:p-4">
+          <table className="w-full border-collapse leading-tight whitespace-nowrap">
             <caption className="type-h4 mb-4 text-left">Stock by product</caption>
             <thead>
               <tr>
@@ -75,15 +72,15 @@ export default function Dashboard() {
             <tbody>
               {STOCK.map((row) => (
                 <tr key={row.sku}>
-                  <th scope="row" className={`${cell} text-left font-normal`}>
+                  <th scope="row" className={`${cell} text-left font-bold`}>
                     <span className="block whitespace-normal">{row.name}</span>
-                    <span className="block text-base text-muted">{row.sku}</span>
+                    <span className="block text-base font-medium text-muted">{row.sku}</span>
                   </th>
                   <td className={`${cell} max-md:hidden`}>{row.warehouse}</td>
                   <td className={cell}>{row.available.toLocaleString("en-US")}</td>
                   <td className={`${cell} max-md:hidden`}>{row.reserved}</td>
                   <td className={cell}>
-                    <span className={`inline-block px-3 py-2 text-base leading-none ${STATUS_TONE[row.status]}`}>
+                    <span className={`inline-block shape-pill px-4 py-2 text-base leading-none ${STATUS_TONE[row.status]}`}>
                       {row.status}
                     </span>
                   </td>
@@ -93,22 +90,22 @@ export default function Dashboard() {
           </table>
         </div>
 
-        <div className="col-span-4 flex flex-col justify-between gap-8 bg-ink p-6 text-white max-lg:col-span-12 max-md:p-4">
-          <h3 className="type-h4 m-0 font-normal">Stock aging</h3>
-          <ul className="m-0 flex list-none flex-col gap-5 p-0">
+        <div className="col-span-4 flex flex-col justify-between gap-8 rounded-2xl bg-ink p-8 text-white max-lg:col-span-12 max-md:p-4">
+          <h3 className="type-h3">Stock aging</h3>
+          <ul className="flex flex-col gap-5">
             {AGING.map((row) => (
-              <li key={row.bucket} className="text-[1.125rem] leading-none">
+              <li key={row.bucket} className="leading-none">
                 <span className="mb-2 flex justify-between gap-4">
                   <span>{row.bucket}</span>
                   <span>{row.share}%</span>
                 </span>
-                <span aria-hidden="true" className="block h-3 bg-white/15">
-                  <span className="block h-full bg-goldenrod" style={{ width: `${row.share}%` }} />
+                <span aria-hidden="true" className="block h-3 overflow-hidden rounded-full bg-white/20">
+                  <span className="block h-full rounded-full bg-yellow" style={{ width: `${row.share}%` }} />
                 </span>
               </li>
             ))}
           </ul>
-          <p className="m-0 text-base text-muted-dark">Sample data for illustration.</p>
+          <p className="text-base text-white/75">Sample data for illustration.</p>
         </div>
       </div>
     </section>

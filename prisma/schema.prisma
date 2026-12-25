@@ -24,6 +24,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  members       Member[]
 
   @@unique([email])
   @@map("user")
@@ -75,4 +76,72 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+enum BusinessType {
+  RETAILER
+  DISTRIBUTOR
+  WHOLESALER
+  OTHER
+}
+
+/// What the organization pays for. STARTER is the free plan.
+enum Plan {
+  STARTER
+  GROWTH
+  SCALE
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  INVENTORY_MANAGER
+  WAREHOUSE_MANAGER
+  PROCUREMENT_OFFICER
+  SALES_MANAGER
+  FINANCE_OFFICER
+  VIEWER
+}
+
+enum MemberStatus {
+  ACTIVE
+  DISABLED
+}
+
+model Organization {
+  id           String             @id @default(cuid())
+  name         String
+  email        String             @unique
+  businessType BusinessType
+  currency     String
+  timezone     String
+  brandColor   String
+  plan         Plan               @default(STARTER)
+  status       OrganizationStatus @default(ACTIVE)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  members      Member[]
+
+  @@map("organization")
+}
+
+model Member {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  userId         String
+  user           User         @relation(fields: [userId], references: [id])
+  role           MemberRole
+  status         MemberStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+  @@map("member")
 }

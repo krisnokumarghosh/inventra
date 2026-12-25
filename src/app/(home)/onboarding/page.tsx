@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import HeroBars from "@/components/home/HeroBars";
 import OrganizationChoice from "@/components/onboarding/OrganizationChoice";
-import SignOutButton from "@/components/onboarding/SignOutButton";
-import { auth } from "@/lib/auth";
+import SignOutButton from "@/components/authentication/SignOutButton";
+import { serverFetch } from "@/lib/core/server";
+import { requireUser, type Membership } from "@/lib/core/session";
 
 export const metadata: Metadata = {
   title: "Get set up — Inventra",
@@ -12,23 +11,20 @@ export const metadata: Metadata = {
 };
 
 export default async function OnboardingPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/login");
+  const user = await requireUser();
+  if (await serverFetch<Membership | null>("/api/organizations")) redirect("/dashboard");
 
   return (
-    <main className="flex min-h-svh flex-col overflow-hidden bg-paper pt-16.5">
-      <HeroBars side="left" className="w-[47.5%] max-md:w-full" />
-
-      <header className="px-6 pt-20 pb-12 max-md:px-4 max-md:pt-12 max-md:pb-8">
-        <h1 className="type-h1 max-w-4xl font-normal break-words text-ink">
-          Welcome, {session.user.name}. Set up your workspace.
+    <main className="min-h-svh px-10 pt-24 pb-10 max-md:px-4 max-md:pt-20">
+      <header className="on-dark mb-4 rounded-3xl bg-green p-12 text-white max-md:p-5">
+        <h1 className="type-h1 max-w-4xl pt-16 break-words max-md:pt-8">
+          Welcome, {user.name}. <span className="type-accent">Set up your workspace</span>
         </h1>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+          <p className="break-all">Signed in as {user.email}</p>
+          <SignOutButton />
+        </div>
       </header>
-
-      <div className="flex flex-wrap items-center justify-between gap-4 border-y border-ink px-6 py-5 text-base text-ink max-md:px-4">
-        <p className="break-all">Signed in as {session.user.email}</p>
-        <SignOutButton />
-      </div>
 
       <OrganizationChoice />
     </main>
