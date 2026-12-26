@@ -8,6 +8,8 @@ import { todayIn } from "@/lib/stock";
 
 const zero = new Prisma.Decimal(0);
 const insensitive = "insensitive" as const;
+/** Confirmed orders that still have something to send. */
+const isOpen = (status: string) => status === "CONFIRMED" || status === "PARTIALLY_SENT";
 
 /** "so-0012", "SO12" and "12" all find order 12. */
 const numberIn = (search: string) => /^(?:so-?)?0*(\d{1,9})$/i.exec(search)?.[1];
@@ -34,7 +36,7 @@ export async function listSalesOrders({ organizationId }: ApiMember, params: URL
     orderBy,
     skip,
     take,
-    include: { items: { select: { quantity: true, unitPrice: true, reservations: { select: { quantity: true } } } } },
+    include: { items: { select: { quantity: true, dispatched: true, unitPrice: true, reservations: { select: { quantity: true } } } } },
   });
 
   return {
@@ -43,7 +45,7 @@ export async function listSalesOrders({ organizationId }: ApiMember, params: URL
       number,
       customer: customerName,
       status,
-      backorder: status === "CONFIRMED" && items.some((item) => item.reservations.reduce((sum, { quantity }) => sum.plus(quantity), zero).lt(item.quantity)),
+      backorder: isOpen(status) && items.some((item) => item.reservations.reduce((sum, { quantity }) => sum.plus(quantity), item.dispatched).lt(item.quantity)),
       dueDate: dueDate?.toISOString() ?? null,
       createdAt: createdAt.toISOString(),
       total: totalOf(items.map((item) => ({ quantity: item.quantity.toString(), price: item.unitPrice.toString() }))),
@@ -76,7 +78,7 @@ export async function getSalesOrder({ organizationId }: ApiMember, id: string): 
     select: { id: true, summary: true, createdAt: true, user: { select: { name: true } } },
   });
 
-  const items = order.items.map(({ productId, product, quantity, unitPrice, reservations }) => {
+  const items = order.items.map(({ productId, product, quantity, dispatched, unitPrice, reservations }) => {
     const held = reservations.reduce((sum, reservation) => sum.plus(reservation.quantity), zero);
     const line = { quantity: quantity.toString(), price: unitPrice.toString() };
     return {
@@ -85,7 +87,8 @@ export async function getSalesOrder({ organizationId }: ApiMember, id: string): 
       ...line,
       total: totalOf([line]),
       held: held.toString(),
-      backorder: (order.status === "CONFIRMED" ? quantity.minus(held) : zero).toString(),
+      sent: dispatched.toString(),
+      backorder: (isOpen(order.status) ? quantity.minus(dispatched).minus(held) : zero).toString(),
       batches: reservations.map(({ stock }) => stock.batchNumber).filter(Boolean),
     };
   });

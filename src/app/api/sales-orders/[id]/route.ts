@@ -106,14 +106,15 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/sal
             });
           }
           await db.stockReservation.deleteMany({ where: { organizationId, item: { salesOrderId: id } } });
-          if (order.status === "CONFIRMED") extra = " and released its stock";
+          await db.dispatch.updateMany({ where: { organizationId, salesOrderId: id, status: "PACKED" }, data: { status: "CANCELLED" } });
+          if (order.status !== "DRAFT") extra = order.status === "PARTIALLY_SENT" ? ", the part not yet sent" : " and released its stock";
         } else {
           const today = new Date(todayIn(timezone));
           let held = 0;
           let short = 0;
 
           for (const item of order.items) {
-            let need = item.quantity.minus(item.reservations.reduce((sum, { quantity }) => sum.plus(quantity), new Prisma.Decimal(0)));
+            let need = item.quantity.minus(item.dispatched).minus(item.reservations.reduce((sum, { quantity }) => sum.plus(quantity), new Prisma.Decimal(0)));
             // The batch that expires first is used first. Expired batches are never held.
             const rows = await db.stock.findMany({
               where: { organizationId, warehouseId, productId: item.productId, available: { gt: 0 }, OR: [{ expiryDate: null }, { expiryDate: { gte: today } }] },

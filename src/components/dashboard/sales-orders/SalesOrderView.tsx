@@ -84,6 +84,7 @@ export default async function SalesOrderView({ role, id }: { role: MemberRole; i
                 <td className={`${CELL} text-right tabular-nums`}>{formatQuantity(item.quantity)}</td>
                 <td className={`${CELL} text-right tabular-nums`}>
                   {formatQuantity(item.held)}
+                  {Number(item.sent) > 0 && <span className="block text-muted">{formatQuantity(item.sent)} sent</span>}
                   {Number(item.backorder) > 0 && <span className="block font-bold text-danger">{formatQuantity(item.backorder)} backorder</span>}
                 </td>
                 <td className={`${CELL} text-right whitespace-nowrap tabular-nums max-md:hidden`}>{formatMoney(item.price, organization.currency)}</td>

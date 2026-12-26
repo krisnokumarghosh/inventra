@@ -34,12 +34,13 @@ export function SalesOrderActions({ details, ...props }: Shared & { details: Sal
   const close = () => setOpen(null);
   const short = details.items.some((item) => Number(item.backorder) > 0);
 
-  if (status === "CANCELLED") return null;
+  if (status === "CANCELLED" || status === "SENT") return null;
+  const cancelLabel = status === "PARTIALLY_SENT" ? "Cancel the rest" : "Cancel order";
 
   return (
     <div className="flex flex-wrap justify-end gap-2">
       <Button onPress={() => setOpen("cancel")} className={compactButtonClass.plain}>
-        <Ban aria-hidden="true" className="size-4" /> Cancel order
+        <Ban aria-hidden="true" className="size-4" /> {cancelLabel}
       </Button>
       {status === "DRAFT" && (
         <>
@@ -84,10 +85,10 @@ export function SalesOrderActions({ details, ...props }: Shared & { details: Sal
         isOpen={open === "cancel"}
         onClose={close}
         icon={Ban}
-        label="Cancel order"
+        label={cancelLabel}
         back="Keep it"
         name={code}
-        text="Any stock held for it is released. This cannot be undone."
+        text="Any stock held or packed for it is released. What was already sent stays sent. This cannot be undone."
         done={`${code} was cancelled.`}
         onConfirm={() => changeSalesOrder(id, "cancel")}
       />

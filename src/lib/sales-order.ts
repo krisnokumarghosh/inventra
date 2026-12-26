@@ -10,6 +10,8 @@ export const MAX_SALES_LINES = 100;
 export const SALES_STATUS: Record<SalesOrderStatus, { label: string; className: string }> = {
   DRAFT: { label: "Draft", className: "bg-mist text-ink" },
   CONFIRMED: { label: "Confirmed", className: "bg-green-100 text-green" },
+  PARTIALLY_SENT: { label: "Partly sent", className: "bg-green-100 text-green" },
+  SENT: { label: "Sent", className: "bg-green-100 text-green" },
   CANCELLED: { label: "Cancelled", className: "bg-danger-100 text-danger" },
 };
 
@@ -17,8 +19,8 @@ export type SalesAction = "confirm" | "reserve" | "cancel";
 
 export const SALES_ACTIONS: Record<SalesAction, { from: SalesOrderStatus[]; done: string }> = {
   confirm: { from: ["DRAFT"], done: "Confirmed" },
-  reserve: { from: ["CONFIRMED"], done: "Reserved more stock for" },
-  cancel: { from: ["DRAFT", "CONFIRMED"], done: "Cancelled" },
+  reserve: { from: ["CONFIRMED", "PARTIALLY_SENT"], done: "Reserved more stock for" },
+  cancel: { from: ["DRAFT", "CONFIRMED", "PARTIALLY_SENT"], done: "Cancelled" },
 };
 
 /** 3 is shown as "SO-0003". */
@@ -45,8 +47,8 @@ export type SalesOrderDetails = {
     createdAt: string;
     total: string;
   };
-  /** `held` is reserved for this order, `backorder` is what could not be held. */
-  items: { productId: string; name: string; sku: string; image: string | null; unit: ProductUnit; quantity: string; price: string; total: string; held: string; backorder: string; batches: string[] }[];
+  /** `held` is reserved for this order, `sent` has left, `backorder` is the rest. */
+  items: { productId: string; name: string; sku: string; image: string | null; unit: ProductUnit; quantity: string; price: string; total: string; held: string; sent: string; backorder: string; batches: string[] }[];
   history: { id: string; summary: string; user: string; createdAt: string }[];
 };
 
