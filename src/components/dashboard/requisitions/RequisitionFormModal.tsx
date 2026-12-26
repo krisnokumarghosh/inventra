@@ -7,6 +7,7 @@ import { Trash2 } from "lucide-react";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { loadRequestOptions, saveRequest } from "@/lib/actions/purchase-request";
+import { firstInvalid } from "@/lib/focus";
 import { quantityTypingError, unitOf } from "@/lib/product";
 import { MAX_REQUEST_NOTE, requestErrors, type RequestErrors, type RequestLineInput, type RequestOptions } from "@/lib/purchase-request";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
@@ -106,7 +107,7 @@ function RequestFields({ products, base, onClose }: FormProps & { products: Prod
   function showErrors(found: RequestErrors) {
     setErrors(found);
     // After the next paint, when the messages and aria-invalid are there.
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], #note")?.focus());
+    requestAnimationFrame(() => firstInvalid(formRef.current, "#note")?.focus());
   }
 
   async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {

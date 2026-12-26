@@ -8,10 +8,11 @@ import BrandColorField from "@/components/onboarding/BrandColorField";
 import Dropdown, { type DropdownOption } from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { saveSettings } from "@/lib/actions/settings";
+import { firstInvalid } from "@/lib/focus";
 import { BUSINESS_TYPES, CURRENCIES, organizationErrors, type OrganizationErrors, type OrganizationInput } from "@/lib/organization";
 import { CURRENCY_LOCK_REASON, changedFields, type SettingsDetails, type SettingsResult } from "@/lib/settings";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
-import { errorToast } from "@/lib/toasts";
+import { errorToast, successToast } from "@/lib/toasts";
 
 const UNREACHABLE = "Could not reach the server. Check your connection and try again.";
 const BUSINESS_OPTIONS = BUSINESS_TYPES.map(({ value, label }) => ({ value, label }));
@@ -95,13 +96,15 @@ export default function SettingsForm({ initial, timezones }: SettingsFormProps) 
     const found = organizationErrors(values);
     if (Object.keys(found).length > 0) {
       setErrors(found);
-      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      // After the next paint, when the messages and aria-invalid are there.
+      requestAnimationFrame(() => firstInvalid(formRef.current)?.focus());
       return;
     }
     if (needsConfirm) return setConfirming(true);
 
     const result = await save();
-    if (!result.success) errorToast(result.message);
+    if (result.success) successToast("Settings saved.");
+    else errorToast(result.message);
   }
 
   /** Attributes every text input shares. */

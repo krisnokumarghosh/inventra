@@ -11,6 +11,7 @@ import Dropdown, { type DropdownOption } from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import StepProgress from "@/components/onboarding/StepProgress";
 import { createOrganization } from "@/lib/actions/organization";
+import { firstInvalid } from "@/lib/focus";
 import {
   BRAND_COLORS,
   BUSINESS_TYPES,
@@ -80,8 +81,7 @@ export default function CreateOrganizationForm({ defaultEmail, timezones }: Crea
     if (shownStep.current === step) return;
     shownStep.current = step;
     window.scrollTo(0, 0);
-    const invalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    (invalid ?? headingRef.current)?.focus();
+    (firstInvalid(formRef.current) ?? headingRef.current)?.focus();
   }, [step]);
 
   function change(field: FieldName, value: string) {

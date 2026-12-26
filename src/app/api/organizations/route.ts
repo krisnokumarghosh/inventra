@@ -36,14 +36,24 @@ export async function POST(request: Request) {
   }
 
   try {
-    // One nested write is one transaction: the organization never exists without its owner.
-    await prisma.organization.create({
-      data: {
-        ...input,
-        businessType: input.businessType as BusinessType,
-        members: { create: { userId: user.id, role: "OWNER" } },
-      },
+    const taken = await prisma.$transaction(async (db) => {
+      // Locked until the end, so one account cannot create two organizations at once.
+      await db.$queryRaw`SELECT id FROM "user" WHERE id = ${user.id} FOR NO KEY UPDATE`;
+      if (await db.member.findFirst({ where: { userId: user.id, status: "ACTIVE" } })) return true;
+
+      // One nested write: the organization never exists without its owner.
+      await db.organization.create({
+        data: {
+          ...input,
+          businessType: input.businessType as BusinessType,
+          members: { create: { userId: user.id, role: "OWNER" } },
+        },
+      });
+      // A request to join another organization has nothing left to do.
+      await db.joinRequest.deleteMany({ where: { userId: user.id } });
+      return false;
     });
+    if (taken) return reply({ success: false, message: "Your account already belongs to an organization." }, 409);
     return reply({ success: true }, 201);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

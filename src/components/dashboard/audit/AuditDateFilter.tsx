@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Field from "@/components/ui/Field";
 import { isDay } from "@/lib/audit";
@@ -11,13 +11,26 @@ import { compactControlClass } from "@/lib/styles";
 export default function AuditDateFilter({ filter }: { filter: Record<string, string> }) {
   const [from, setFrom] = useState(filter.from);
   const [to, setTo] = useState(filter.to);
+  /** The days these boxes last put in the address. */
+  const [applied, setApplied] = useState({ from: filter.from, to: filter.to });
+  const [pending, startTransition] = useTransition();
   const router = useRouter();
   const pathname = usePathname();
+
+  // The address also changes from outside, such as by "Clear filters". The boxes then show what the address says.
+  if (!pending && (filter.from !== applied.from || filter.to !== applied.to)) {
+    setApplied({ from: filter.from, to: filter.to });
+    setFrom(filter.from);
+    setTo(filter.to);
+  }
 
   const reversed = isDay(from) && isDay(to) && from > to;
 
   function apply(changes: Record<string, string>) {
-    router.replace(pathname + listQuery({ ...filter, ...changes, page: "" }), { scroll: false });
+    // Both days are sent, so a second pick made while the first is loading keeps the first.
+    const next = { ...filter, from, to, ...changes, page: "" };
+    setApplied({ from: next.from, to: next.to });
+    startTransition(() => router.replace(pathname + listQuery(next), { scroll: false }));
   }
 
   return (

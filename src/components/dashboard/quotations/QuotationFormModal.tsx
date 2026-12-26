@@ -7,6 +7,7 @@ import { Trash2 } from "lucide-react";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { loadQuotationOptions, saveQuotation } from "@/lib/actions/quotation";
+import { firstInvalid } from "@/lib/focus";
 import { formatMoney, priceTypingError, quantityTypingError, unitOf } from "@/lib/product";
 import { totalOf } from "@/lib/purchase-order";
 import { quotationErrors, type QuotationErrors, type QuotationLineInput, type QuotationOptions } from "@/lib/quotation";
@@ -118,7 +119,7 @@ function QuotationFields({ options, suppliers, currency, today, base, onClose }:
   function showErrors(found: QuotationErrors) {
     setErrors(found);
     // After the next paint, when the messages and aria-invalid are there.
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], #supplierId")?.focus());
+    requestAnimationFrame(() => firstInvalid(formRef.current, "#supplierId")?.focus());
   }
 
   async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {

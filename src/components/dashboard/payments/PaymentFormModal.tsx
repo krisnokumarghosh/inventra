@@ -5,6 +5,7 @@ import { Button, Modal, Spinner } from "@heroui/react";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { loadPaymentOptions, recordPayment } from "@/lib/actions/payment";
+import { firstInvalid } from "@/lib/focus";
 import { formatMoney } from "@/lib/product";
 import { PAYMENT_METHODS, centsOf, isPaymentMethod, paymentErrors, type PaymentErrors, type PaymentInput, type PaymentOptions } from "@/lib/payment";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
@@ -120,7 +121,7 @@ function PaymentFields({ currency, today, onClose, options }: FormProps & { opti
   function showErrors(found: PaymentErrors) {
     setErrors(found);
     // After the next paint, when the messages and aria-invalid are there.
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], #supplierId")?.focus());
+    requestAnimationFrame(() => firstInvalid(formRef.current, "#supplierId")?.focus());
   }
 
   function handleReview(event: React.SyntheticEvent<HTMLFormElement>) {

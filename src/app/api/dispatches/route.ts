@@ -48,7 +48,8 @@ export async function POST(request: Request) {
     const id = await prisma.$transaction(async (db) => {
       // Locked until the end, so the same stock cannot be packed twice.
       await db.$queryRaw`SELECT id FROM sales_order WHERE id = ${orderId} AND "organizationId" = ${organizationId} FOR UPDATE`;
-      const [order] = await listReady(member, orderId);
+      // Read on this transaction's connection. Waiting for a second one would stall every pack when many run at once.
+      const [order] = await listReady(member, orderId, db);
       if (!order) throw new Rejected("This order has nothing left to pack. Refresh the page.");
       const errors = packErrors(packed, order.lines);
       if (Object.keys(errors).length > 0) throw new Rejected(Object.values(errors)[0]);

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PillContent, pillClass } from "@/components/ui/Pill";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { askToJoin, withdrawJoinRequest } from "@/lib/actions/member";
 import { ROLE_LABELS } from "@/lib/dashboard-menu";
+import { firstInvalid } from "@/lib/focus";
 import { JOIN_ROLES, joinErrors, type JoinErrors, type MyJoinRequest } from "@/lib/member";
 import { compactControlClass } from "@/lib/styles";
 
@@ -20,6 +21,12 @@ export default function JoinOrganization({ request }: { request: MyJoinRequest }
   const [formError, setFormError] = useState("");
   const [pending, setPending] = useState(false);
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function showErrors(found: JoinErrors) {
+    setErrors(found);
+    requestAnimationFrame(() => firstInvalid(formRef.current)?.focus());
+  }
 
   async function run(action: () => ReturnType<typeof askToJoin>) {
     setPending(true);
@@ -27,7 +34,7 @@ export default function JoinOrganization({ request }: { request: MyJoinRequest }
     try {
       const result = await action();
       if (!result.success) {
-        setErrors(result.errors ?? {});
+        showErrors(result.errors ?? {});
         setFormError(result.message);
       }
     } catch {
@@ -41,7 +48,7 @@ export default function JoinOrganization({ request }: { request: MyJoinRequest }
     if (pending) return;
     const input = { organizationId: organizationId.trim(), role };
     const found = joinErrors(input);
-    setErrors(found);
+    showErrors(found);
     if (Object.keys(found).length === 0) run(() => askToJoin(input.organizationId, role));
   }
 
@@ -76,7 +83,7 @@ export default function JoinOrganization({ request }: { request: MyJoinRequest }
     <section className="mt-4 rounded-2xl bg-sand p-8 max-md:p-5">
       <h2 className="type-h4">Ask to join</h2>
       {request?.rejected && <p className="mt-3 font-bold text-danger">Your request to join {request.organization} was not approved. You can ask again.</p>}
-      <form noValidate onSubmit={handleSubmit} className="mt-5 grid max-w-lg gap-4">
+      <form ref={formRef} noValidate onSubmit={handleSubmit} className="mt-5 grid max-w-lg gap-4">
         <Field name="organizationId" label="Organization ID" hint="An owner or admin finds it in Settings." error={errors.organizationId}>
           <input
             id="organizationId"

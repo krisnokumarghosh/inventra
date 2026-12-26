@@ -94,7 +94,8 @@ export default async function ReportsPage({ role, searchParams }: { role: Member
       )}
 
       {dated && !printing && (
-        <form method="get" action={base} aria-label="Date range" className="mt-4 flex flex-wrap items-end gap-3">
+        // Keyed, so the boxes are new for each report and date range. Otherwise an unsent date stays in them.
+        <form key={`${kind}:${dates.from}:${dates.to}`} method="get" action={base} aria-label="Date range" className="mt-4 flex flex-wrap items-end gap-3">
           <input type="hidden" name="type" value={kind} />
           <div>
             <label htmlFor="from" className="block text-sm font-bold">

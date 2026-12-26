@@ -95,7 +95,8 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/sal
           SELECT id FROM warehouse WHERE id = ${warehouseId} AND "organizationId" = ${organizationId} AND status = 'ACTIVE' FOR SHARE`;
         if (!warehouse && action !== "cancel") throw new Rejected("The warehouse of this order is archived.");
         // Every stock change takes this lock, so two orders cannot hold the same goods.
-        await db.$queryRaw`SELECT id FROM product WHERE id IN (${Prisma.join(order.items.map(({ productId }) => productId))}) AND "organizationId" = ${organizationId} ORDER BY id FOR NO KEY UPDATE`;
+        const products = await db.$queryRaw<{ status: string }[]>`SELECT status FROM product WHERE id IN (${Prisma.join(order.items.map(({ productId }) => productId))}) AND "organizationId" = ${organizationId} ORDER BY id FOR NO KEY UPDATE`;
+        if (action === "confirm" && products.some(({ status }) => status !== "ACTIVE")) throw new Rejected("A product on this order is archived. Remove it first.");
 
         let extra = "";
         if (action === "cancel") {
