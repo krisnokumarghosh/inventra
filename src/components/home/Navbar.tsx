@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { Button, Link } from "@heroui/react";
 import { useLenis } from "lenis/react";
 import { AnimatePresence, useMotionValueEvent, useScroll } from "motion/react";
+import { useAccount } from "@/components/home/AccountLinks";
 import MegaMenu from "@/components/home/MegaMenu";
 import Wordmark from "@/components/ui/Wordmark";
-import { authClient } from "@/lib/auth-client";
 
 const LINKS = [
   { label: "Modules", href: "/#modules" },
@@ -28,7 +28,7 @@ function Dots({ open }: { open: boolean }) {
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { data: session } = authClient.useSession();
+  const { session, loading } = useAccount();
   const lenis = useLenis();
   const { scrollY } = useScroll();
 
@@ -74,13 +74,19 @@ export default function Navbar() {
               ))}
             </nav>
           )}
-          <Link
-            href={session ? "/dashboard" : "/login"}
-            onClick={() => setOpen(false)}
-            className="flex h-11.5 items-center shape-pill bg-mist px-6 text-lg font-bold text-ink no-underline transition-colors duration-300 hover:bg-line hover:text-ink hover:no-underline max-md:hidden"
-          >
-            {session ? "Dashboard" : "Log in"}
-          </Link>
+          {loading ? (
+            <span role="status" className="h-11.5 w-36 animate-pulse shape-pill bg-mist motion-reduce:animate-none max-md:hidden">
+              <span className="sr-only">Checking your account</span>
+            </span>
+          ) : (
+            <Link
+              href={session ? "/dashboard" : "/login"}
+              onClick={() => setOpen(false)}
+              className="flex h-11.5 items-center shape-pill bg-mist px-6 text-lg font-bold text-ink no-underline transition-colors duration-300 hover:bg-line hover:text-ink hover:no-underline max-md:hidden"
+            >
+              {session ? "Dashboard" : "Log in"}
+            </Link>
+          )}
           <Button
             variant="ghost"
             aria-expanded={open}

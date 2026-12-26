@@ -44,6 +44,8 @@ export type StockDetails = {
     delivery: string | null;
     /** Such as "TR-0003", when it moved between warehouses. */
     transfer: string | null;
+    /** Such as "DN-0003", when it left for a customer. */
+    dispatch: string | null;
     /** Why, when a person adjusted the stock. */
     adjustment: { kind: AdjustmentKind; reason: AdjustmentReason; note: string | null } | null;
     warehouse: string;
