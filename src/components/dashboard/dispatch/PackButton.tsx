@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Modal } from "@heroui/react";
 import { PackageOpen } from "lucide-react";
 import Field, { messageId } from "@/components/ui/Field";
 import { packOrder } from "@/lib/actions/dispatch";
 import { lineKey, packErrors, type ReadyOrder } from "@/lib/dispatch";
+import { firstInvalid } from "@/lib/focus";
 import { quantityTypingError, unitOf } from "@/lib/product";
 import { salesCode } from "@/lib/sales-order";
 import { formatDay, formatQuantity } from "@/lib/stock";
@@ -42,6 +43,7 @@ function PackForm({ order, base, onClose }: { order: ReadyOrder; base: string; o
   const [formError, setFormError] = useState("");
   const [pending, setPending] = useState(false);
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
 
   function change(key: string, value: string) {
     const problem = quantityTypingError(value);
@@ -56,7 +58,11 @@ function PackForm({ order, base, onClose }: { order: ReadyOrder; base: string; o
     setFormError("");
 
     const found = packErrors(lines, order.lines);
-    if (Object.keys(found).length > 0) return setErrors(found);
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
+      requestAnimationFrame(() => firstInvalid(formRef.current)?.focus());
+      return;
+    }
     if (lines.every(({ quantity }) => !quantity)) return setFormError("Enter what goes into the parcel.");
 
     setPending(true);
@@ -75,7 +81,7 @@ function PackForm({ order, base, onClose }: { order: ReadyOrder; base: string; o
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="px-6 pt-5 pb-1 max-md:px-4">
         <Modal.Heading className="type-large font-bold text-ink">Pick {salesCode(order.number)}</Modal.Heading>
         <p className="mt-1 text-sm text-muted">

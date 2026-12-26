@@ -7,6 +7,7 @@ import { Trash2 } from "lucide-react";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { loadSalesOptions, saveSalesOrder } from "@/lib/actions/sales-order";
+import { firstInvalid } from "@/lib/focus";
 import { formatMoney, priceTypingError, quantityTypingError, unitOf } from "@/lib/product";
 import { totalOf } from "@/lib/purchase-order";
 import { salesOrderErrors, type SalesLineInput, type SalesOptions, type SalesOrderDetails, type SalesOrderErrors, type SalesOrderInput } from "@/lib/sales-order";
@@ -116,7 +117,7 @@ function Fields({ warehouses, products, currency, today, base, order, onClose }:
   function showErrors(found: SalesOrderErrors) {
     setErrors(found);
     // After the next paint, when the messages and aria-invalid are there.
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], #warehouseId")?.focus());
+    requestAnimationFrame(() => firstInvalid(formRef.current, "#warehouseId")?.focus());
   }
 
   async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {

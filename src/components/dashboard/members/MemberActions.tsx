@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Modal } from "@heroui/react";
 import { Ban, Check, Link2, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import StatusDialog from "@/components/dashboard/list/StatusDialog";
@@ -9,6 +9,7 @@ import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { changeInvitation, changeMember, decideJoinRequest, inviteMember } from "@/lib/actions/member";
 import { ROLE_LABELS } from "@/lib/dashboard-menu";
+import { firstInvalid } from "@/lib/focus";
 import { inviteErrors, rolesFor, type MemberList } from "@/lib/member";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
@@ -50,6 +51,12 @@ function InviteForm({ actor, onClose }: { actor: MemberRole; onClose: () => void
   const [formError, setFormError] = useState("");
   const [pending, setPending] = useState(false);
   const [token, setToken] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function showErrors(found: typeof errors) {
+    setErrors(found);
+    requestAnimationFrame(() => firstInvalid(formRef.current)?.focus());
+  }
 
   async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,7 +64,7 @@ function InviteForm({ actor, onClose }: { actor: MemberRole; onClose: () => void
     setFormError("");
 
     const found = inviteErrors(email.trim(), role, actor);
-    setErrors(found);
+    showErrors(found);
     if (Object.keys(found).length > 0) return;
 
     setPending(true);
@@ -65,7 +72,7 @@ function InviteForm({ actor, onClose }: { actor: MemberRole; onClose: () => void
       const result = await inviteMember(email.trim(), role);
       if (result.success && result.token) setToken(result.token);
       else if (!result.success) {
-        setErrors(result.errors ?? {});
+        showErrors(result.errors ?? {});
         setFormError(result.message);
       }
     } catch {
@@ -87,7 +94,7 @@ function InviteForm({ actor, onClose }: { actor: MemberRole; onClose: () => void
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-4">
       <Modal.Heading className="type-large font-bold text-ink">Invite someone</Modal.Heading>
       <Field compact name="inviteEmail" label="Email" error={errors.email}>
         <input

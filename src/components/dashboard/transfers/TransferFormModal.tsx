@@ -7,6 +7,7 @@ import { Trash2 } from "lucide-react";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { loadTransferOptions, requestTransfer } from "@/lib/actions/transfer";
+import { firstInvalid } from "@/lib/focus";
 import { quantityTypingError, unitOf } from "@/lib/product";
 import { formatQuantity } from "@/lib/stock";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
@@ -100,7 +101,7 @@ function Fields({ warehouses, stock, base, onClose }: FormProps & TransferOption
   function showErrors(found: TransferErrors) {
     setErrors(found);
     // After the next paint, when the messages and aria-invalid are there.
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], #fromId")?.focus());
+    requestAnimationFrame(() => firstInvalid(formRef.current, "#fromId")?.focus());
   }
 
   async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {

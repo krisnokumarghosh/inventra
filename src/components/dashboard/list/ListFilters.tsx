@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { SearchField, Spinner } from "@heroui/react";
 import { usePathname, useRouter } from "next/navigation";
 import Dropdown, { type DropdownOption } from "@/components/ui/Dropdown";
@@ -14,15 +14,29 @@ type ListFiltersProps = { filter: Record<string, string>; label: string; placeho
 /** Search and filters. They live in the address, so a filtered list can be refreshed or shared. */
 export default function ListFilters({ filter, label, placeholder, selects }: ListFiltersProps) {
   const [search, setSearch] = useState(filter.q);
+  /** The words this box last put in the address. */
+  const [applied, setApplied] = useState(filter.q);
   const [pending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const router = useRouter();
   const pathname = usePathname();
 
+  // The address also changes from outside, such as by "Clear filters". The box then shows what the address says.
+  if (!pending && filter.q !== applied) {
+    setApplied(filter.q);
+    setSearch(filter.q);
+  }
+
   const apply = (changes: Record<string, string>) => {
     clearTimeout(timer.current);
-    startTransition(() => router.replace(pathname + listQuery({ ...filter, q: search.trim(), ...changes, page: "" }), { scroll: false }));
+    timer.current = undefined;
+    const q = changes.q ?? search.trim();
+    setApplied(q);
+    startTransition(() => router.replace(pathname + listQuery({ ...filter, ...changes, q, page: "" }), { scroll: false }));
   };
+
+  // A search still waiting when the page is left must not bring it back.
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   /** Waits until the typing stops, so not every letter asks the database. */
   function handleSearch(value: string) {
@@ -33,7 +47,8 @@ export default function ListFilters({ filter, label, placeholder, selects }: Lis
 
   return (
     <div role="search" className="flex flex-wrap items-center gap-2">
-      <SearchField aria-label={label} value={search} onChange={handleSearch} className="min-w-56 flex-1">
+      {/* Leaving the box searches at once, so a link clicked next is not undone by the wait. */}
+      <SearchField aria-label={label} value={search} onChange={handleSearch} onBlur={() => timer.current !== undefined && apply({ q: search.trim() })} className="min-w-56 flex-1">
         <SearchField.Group className="h-10 rounded-lg border border-line bg-white shadow-none">
           {pending ? <Spinner size="sm" color="current" className="ml-3" /> : <SearchField.SearchIcon className="text-ink" />}
           <SearchField.Input placeholder={placeholder} className="text-sm font-medium text-ink placeholder:text-muted" />

@@ -5,6 +5,7 @@ import { Button } from "@heroui/react";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { receiveDelivery } from "@/lib/actions/receiving";
+import { firstInvalid } from "@/lib/focus";
 import { quantityTypingError, unitOf } from "@/lib/product";
 import { receiveErrors, type ReceiveErrors, type ReceiveLineInput, type ReceivingDetails } from "@/lib/receiving";
 import { formatQuantity } from "@/lib/stock";
@@ -33,7 +34,7 @@ export default function ReceiveForm({ orderId, lines, warehouses, today }: { ord
   function showErrors(found: ReceiveErrors) {
     setChecking(false);
     setErrors(found);
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid='true'], #warehouseId")?.focus());
+    requestAnimationFrame(() => firstInvalid(formRef.current, "#warehouseId")?.focus());
   }
 
   async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {

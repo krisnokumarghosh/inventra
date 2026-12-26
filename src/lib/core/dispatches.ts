@@ -8,9 +8,9 @@ import { todayIn } from "@/lib/stock";
 const zero = new Prisma.Decimal(0);
 const insensitive = "insensitive" as const;
 
-/** Orders with held stock that is not packed yet. The ones needed first come first. */
-export async function listReady({ organizationId, timezone }: ApiMember, orderId?: string): Promise<ReadyOrder[]> {
-  const orders = await prisma.salesOrder.findMany({
+/** Orders with held stock that is not packed yet. The ones needed first come first. A transaction passes itself as `db`. */
+export async function listReady({ organizationId, timezone }: ApiMember, orderId?: string, db: Prisma.TransactionClient = prisma): Promise<ReadyOrder[]> {
+  const orders = await db.salesOrder.findMany({
     where: { organizationId, id: orderId, status: { in: ["CONFIRMED", "PARTIALLY_SENT"] }, items: { some: { reservations: { some: {} } } } },
     orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { number: "asc" }],
     take: 100,
