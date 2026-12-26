@@ -128,7 +128,7 @@ export default async function StockDetails({ role, id }: { role: MemberRole; id:
                 <li key={movement.id} className="flex justify-between gap-4 py-2.5">
                   <div className="min-w-0">
                     <p className="font-bold wrap-anywhere">
-                      {movement.adjustment ? KINDS[movement.adjustment.kind].done : "Opening stock"} in {movement.warehouse}
+                      {movement.adjustment ? KINDS[movement.adjustment.kind].done : movement.delivery ? `Received (${movement.delivery})` : "Opening stock"} in {movement.warehouse}
                     </p>
                     {movement.adjustment && (
                       <p className="wrap-anywhere">

@@ -29,6 +29,7 @@ model User {
   movements     StockMovement[]
   adjustments   StockAdjustment[]
   purchaseOrders PurchaseOrder[]
+  receipts       GoodsReceipt[]
 
   @@unique([email])
   @@map("user")
@@ -141,6 +142,8 @@ model Organization {
   supplierProducts SupplierProduct[]
   purchaseOrders   PurchaseOrder[]
   purchaseItems    PurchaseOrderItem[]
+  receipts         GoodsReceipt[]
+  receiptItems     GoodsReceiptItem[]
 
   @@map("organization")
 }
@@ -221,6 +224,7 @@ model Product {
   adjustments    StockAdjustment[]
   suppliers      SupplierProduct[]
   orderItems     PurchaseOrderItem[]
+  receiptItems   GoodsReceiptItem[]
 
   @@unique([organizationId, sku])
   @@unique([organizationId, barcode])
@@ -265,6 +269,7 @@ model Warehouse {
   stock          Stock[]
   movements      StockMovement[]
   adjustments    StockAdjustment[]
+  receipts       GoodsReceipt[]
 
   @@unique([organizationId, name])
   @@map("warehouse")
@@ -300,6 +305,7 @@ model Stock {
 enum StockMovementType {
   OPENING
   ADJUSTMENT
+  RECEIPT
 }
 
 /// The conditions people can set by hand.
@@ -383,12 +389,16 @@ model StockMovement {
   /// Cost of one unit at that moment, kept for FIFO and average cost.
   unitCost       Decimal           @db.Decimal(12, 2)
   createdAt      DateTime          @default(now())
+  /// Set when the stock came in with a delivery.
+  receiptId      String?
+  receipt        GoodsReceipt?     @relation(fields: [receiptId], references: [id])
 
   @@index([organizationId, productId, createdAt])
   @@index([productId])
   @@index([warehouseId])
   @@index([userId])
   @@index([adjustmentId])
+  @@index([receiptId])
   @@map("stock_movement")
 }
 
@@ -443,6 +453,9 @@ model SupplierProduct {
 enum PurchaseOrderStatus {
   DRAFT
   ORDERED
+  PARTIALLY_RECEIVED
+  /// Everything arrived, or the rest was given up on.
+  RECEIVED
   CANCELLED
 }
 
@@ -464,6 +477,7 @@ model PurchaseOrder {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
   items          PurchaseOrderItem[]
+  receipts       GoodsReceipt[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status])
@@ -488,4 +502,53 @@ model PurchaseOrderItem {
   @@index([organizationId, productId])
   @@index([productId])
   @@map("purchase_order_item")
+}
+
+/// One delivery against a purchase order (goods received note). Rows are only ever added.
+model GoodsReceipt {
+  id              String             @id @default(cuid())
+  organizationId  String
+  organization    Organization       @relation(fields: [organizationId], references: [id])
+  /// Counts up from 1 in each organization, shown as GRN-0001.
+  number          Int
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  warehouseId     String
+  warehouse       Warehouse          @relation(fields: [warehouseId], references: [id])
+  userId          String
+  user            User               @relation(fields: [userId], references: [id])
+  /// Sent by the form, so a repeated submit cannot add the stock twice.
+  requestId       String
+  note            String?
+  createdAt       DateTime           @default(now())
+  items           GoodsReceiptItem[]
+  movements       StockMovement[]
+
+  @@unique([organizationId, number])
+  @@unique([organizationId, requestId])
+  @@index([purchaseOrderId])
+  @@index([warehouseId])
+  @@index([userId])
+  @@map("goods_receipt")
+}
+
+model GoodsReceiptItem {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  receiptId      String
+  receipt        GoodsReceipt @relation(fields: [receiptId], references: [id])
+  productId      String
+  product        Product      @relation(fields: [productId], references: [id])
+  batchNumber    String       @default("")
+  expiryDate     DateTime?    @db.Date
+  /// Arrived in good condition.
+  quantity       Decimal      @db.Decimal(12, 3)
+  /// Arrived broken. It counts as delivered, but cannot be sold.
+  damaged        Decimal      @default(0) @db.Decimal(12, 3)
+
+  @@unique([receiptId, productId])
+  @@index([organizationId, productId])
+  @@index([productId])
+  @@map("goods_receipt_item")
 }

@@ -16,6 +16,6 @@ export async function savePurchaseOrder(input: PurchaseOrderInput, id?: string):
   return id ? send<SavePurchaseOrderResult>(pathOf(id), input, "PUT") : send<SavePurchaseOrderResult>("/api/purchase-orders", input);
 }
 
-export async function setPurchaseOrderStatus(id: string, status: "ORDERED" | "CANCELLED"): Promise<SavePurchaseOrderResult> {
+export async function setPurchaseOrderStatus(id: string, status: "ORDERED" | "CANCELLED" | "RECEIVED"): Promise<SavePurchaseOrderResult> {
   return send<SavePurchaseOrderResult>(pathOf(id), { status }, "PATCH");
 }

@@ -9,6 +9,7 @@ import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { formatMoney, unitOf } from "@/lib/product";
+import { canReceive } from "@/lib/receiving";
 import { ORDER_STATUS, canEditPurchaseOrders, orderCode, type PurchaseOrderDetails } from "@/lib/purchase-order";
 import { formatDay, formatQuantity, todayIn } from "@/lib/stock";
 
@@ -51,6 +52,12 @@ export default async function PurchaseOrderView({ role, id }: { role: MemberRole
         {canEditPurchaseOrders(role) && <PurchaseOrderActions details={details} currency={currency} today={todayIn(timezone)} base={base} />}
       </DashboardPageHeader>
 
+      {canReceive(role) && (order.status === "ORDERED" || order.status === "PARTIALLY_RECEIVED") && (
+        <Link href={`${dashboardPath(role, "receiving")}/${order.id}`} className="mt-4 inline-block w-fit text-sm font-bold text-green underline">
+          Receive this order
+        </Link>
+      )}
+
       <section aria-label="Details" className="mt-6 text-sm">
         <dl className="grid grid-cols-3 gap-x-6 max-md:grid-cols-2">
           {facts.map(({ label, value }) => (
@@ -79,6 +86,9 @@ export default async function PurchaseOrderView({ role, id }: { role: MemberRole
               <th scope="col" className={`${CELL} text-right font-semibold`}>
                 Quantity
               </th>
+              <th scope="col" className={`${CELL} text-right font-semibold`}>
+                Arrived
+              </th>
               <th scope="col" className={`${CELL} text-right font-semibold max-md:hidden`}>
                 Price
               </th>
@@ -104,6 +114,7 @@ export default async function PurchaseOrderView({ role, id }: { role: MemberRole
                 <td className={`${CELL} text-right whitespace-nowrap tabular-nums`}>
                   {formatQuantity(item.quantity)} <span className="text-muted">{unitOf(item.unit).note}</span>
                 </td>
+                <td className={`${CELL} text-right whitespace-nowrap tabular-nums`}>{formatQuantity(item.received)}</td>
                 <td className={`${CELL} text-right whitespace-nowrap tabular-nums max-md:hidden`}>{formatMoney(item.price, currency)}</td>
                 <td className={`${CELL} text-right font-bold whitespace-nowrap tabular-nums`}>{formatMoney(item.total, currency)}</td>
               </tr>

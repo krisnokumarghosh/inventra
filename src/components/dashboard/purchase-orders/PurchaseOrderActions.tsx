@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@heroui/react";
-import { Ban, Pencil, Plus, Send } from "lucide-react";
+import { Ban, PackageX, Pencil, Plus, Send } from "lucide-react";
 import StatusDialog from "@/components/dashboard/list/StatusDialog";
 import PurchaseOrderFormModal from "@/components/dashboard/purchase-orders/PurchaseOrderFormModal";
 import { setPurchaseOrderStatus } from "@/lib/actions/purchase-order";
@@ -30,7 +30,7 @@ export function NewPurchaseOrder(props: Shared) {
 
 /** Edit, place or cancel, as far as the order's status allows. */
 export function PurchaseOrderActions({ details, ...props }: Shared & { details: PurchaseOrderDetails }) {
-  const [open, setOpen] = useState<"edit" | "ORDERED" | "CANCELLED" | null>(null);
+  const [open, setOpen] = useState<"edit" | "ORDERED" | "CANCELLED" | "RECEIVED" | null>(null);
   const { id, number, status, supplier } = details.order;
   const next = NEXT_STATUS[status];
   const code = orderCode(number);
@@ -51,6 +51,12 @@ export function PurchaseOrderActions({ details, ...props }: Shared & { details: 
       {next.includes("ORDERED") && (
         <Button onPress={() => setOpen("ORDERED")} className={compactButtonClass.main}>
           <Send aria-hidden="true" className="size-4" /> Mark as ordered
+        </Button>
+      )}
+
+      {next.includes("RECEIVED") && (
+        <Button onPress={() => setOpen("RECEIVED")} className={compactButtonClass.plain}>
+          <PackageX aria-hidden="true" className="size-4" /> Close order
         </Button>
       )}
 
@@ -76,6 +82,17 @@ export function PurchaseOrderActions({ details, ...props }: Shared & { details: 
         text="This cannot be undone. The order stays in the list as cancelled."
         done={`${code} was cancelled.`}
         onConfirm={() => setPurchaseOrderStatus(id, "CANCELLED")}
+      />
+      <StatusDialog
+        isOpen={open === "RECEIVED"}
+        onClose={close}
+        icon={PackageX}
+        label="Close order"
+        back="Keep it open"
+        name={code}
+        text="Use this when the rest is not coming. What arrived stays in stock, nothing more can be received, and it cannot be undone."
+        done={`${code} was closed.`}
+        onConfirm={() => setPurchaseOrderStatus(id, "RECEIVED")}
       />
     </div>
   );

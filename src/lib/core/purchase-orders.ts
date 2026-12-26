@@ -4,7 +4,7 @@ import type { ApiMember } from "@/lib/core/member";
 import { suggestedQuantities } from "@/lib/core/reorder";
 import { pageOf } from "@/lib/list";
 import { prisma } from "@/lib/prisma";
-import { orderCode, totalOf, type PurchaseOrderDetails, type PurchaseOrderInput, type PurchaseOrderList, type PurchaseOrderOptions } from "@/lib/purchase-order";
+import { ORDER_STATUS, orderCode, totalOf, type PurchaseOrderDetails, type PurchaseOrderInput, type PurchaseOrderList, type PurchaseOrderOptions } from "@/lib/purchase-order";
 
 const { sql, empty } = Prisma;
 
@@ -14,7 +14,7 @@ type ListRow = { id: string; number: number; supplier: string; status: PurchaseO
 export async function listPurchaseOrders({ organizationId }: ApiMember, params: URLSearchParams): Promise<PurchaseOrderList> {
   const search = params.get("q")?.trim().slice(0, 100).toLowerCase() ?? "";
   const status = params.get("status");
-  const wanted = status === "DRAFT" || status === "ORDERED" || status === "CANCELLED" ? status : null;
+  const wanted = status && Object.hasOwn(ORDER_STATUS, status) ? status : null;
   /** "PO-0012" and "12" both find order 12. */
   const digits = /^(?:po-?)?0*(\d{1,9})$/.exec(search)?.[1];
 
@@ -56,6 +56,7 @@ export async function getPurchaseOrder({ organizationId }: ApiMember, id: string
       supplier: { select: { id: true, name: true } },
       createdBy: { select: { name: true } },
       items: { orderBy: { product: { name: "asc" } }, include: { product: { select: { name: true, sku: true, image: true, unit: true } } } },
+      receipts: { select: { items: { select: { productId: true, quantity: true, damaged: true } } } },
     },
   });
   if (!order) return null;
@@ -66,7 +67,14 @@ export async function getPurchaseOrder({ organizationId }: ApiMember, id: string
     take: 20,
     select: { id: true, summary: true, createdAt: true, user: { select: { name: true } } },
   });
-  const items = order.items.map(({ productId, product, quantity, unitPrice }) => ({ productId, ...product, quantity: quantity.toString(), price: unitPrice.toString() }));
+  const delivered = order.receipts.flatMap((receipt) => receipt.items);
+  const items = order.items.map(({ productId, product, quantity, unitPrice }) => ({
+    productId,
+    ...product,
+    quantity: quantity.toString(),
+    received: delivered.filter((item) => item.productId === productId).reduce((sum, item) => sum.plus(item.quantity).plus(item.damaged), new Prisma.Decimal(0)).toString(),
+    price: unitPrice.toString(),
+  }));
 
   return {
     order: {

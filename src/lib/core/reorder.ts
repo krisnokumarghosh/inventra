@@ -26,10 +26,16 @@ const dueProducts = (organizationId: string, today: string) => sql`
     FROM stock WHERE "organizationId" = ${organizationId} GROUP BY "productId"
   ) t ON t."productId" = p.id
   LEFT JOIN (
-    SELECT i."productId", SUM(i.quantity) AS quantity
+    SELECT i."productId", SUM(GREATEST(0, i.quantity - COALESCE(d.delivered, 0))) AS quantity
     FROM purchase_order_item i
     JOIN purchase_order po ON po.id = i."purchaseOrderId" AND po."organizationId" = i."organizationId"
-    WHERE i."organizationId" = ${organizationId} AND po.status = 'ORDERED'
+    LEFT JOIN (
+      SELECT gr."purchaseOrderId", gi."productId", SUM(gi.quantity + gi.damaged) AS delivered
+      FROM goods_receipt_item gi JOIN goods_receipt gr ON gr.id = gi."receiptId"
+      WHERE gi."organizationId" = ${organizationId}
+      GROUP BY gr."purchaseOrderId", gi."productId"
+    ) d ON d."purchaseOrderId" = i."purchaseOrderId" AND d."productId" = i."productId"
+    WHERE i."organizationId" = ${organizationId} AND po.status IN ('ORDERED', 'PARTIALLY_RECEIVED')
     GROUP BY i."productId"
   ) o ON o."productId" = p.id
   WHERE p."organizationId" = ${organizationId} AND p.status = 'ACTIVE'

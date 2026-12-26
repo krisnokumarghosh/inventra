@@ -10,6 +10,8 @@ export const MAX_ORDER_LINES = 100;
 export const ORDER_STATUS: Record<PurchaseOrderStatus, { label: string; className: string }> = {
   DRAFT: { label: "Draft", className: "bg-mist text-ink" },
   ORDERED: { label: "Ordered", className: "bg-yellow-100 text-ink" },
+  PARTIALLY_RECEIVED: { label: "Partly received", className: "bg-lime-100 text-lime-700" },
+  RECEIVED: { label: "Received", className: "bg-green-100 text-green" },
   CANCELLED: { label: "Cancelled", className: "bg-danger-100 text-danger" },
 };
 
@@ -17,6 +19,9 @@ export const ORDER_STATUS: Record<PurchaseOrderStatus, { label: string; classNam
 export const NEXT_STATUS: Record<PurchaseOrderStatus, PurchaseOrderStatus[]> = {
   DRAFT: ["ORDERED", "CANCELLED"],
   ORDERED: ["CANCELLED"],
+  // "Close order": the rest is not coming.
+  PARTIALLY_RECEIVED: ["RECEIVED"],
+  RECEIVED: [],
   CANCELLED: [],
 };
 
@@ -60,7 +65,8 @@ export type PurchaseOrderDetails = {
     orderedAt: string | null;
     total: string;
   };
-  items: { productId: string; name: string; sku: string; image: string | null; unit: ProductUnit; quantity: string; price: string; total: string }[];
+  /** `received` counts damaged goods too: they were delivered. */
+  items: { productId: string; name: string; sku: string; image: string | null; unit: ProductUnit; quantity: string; received: string; price: string; total: string }[];
   history: { id: string; summary: string; createdAt: string; user: string }[];
 };
 

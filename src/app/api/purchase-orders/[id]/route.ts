@@ -64,18 +64,22 @@ class Rejected extends Error {
   }
 }
 
-/** Places or cancels an order. Neither can be taken back. */
+/** Places, cancels, or closes a partly received order. None of these can be taken back. */
 export async function PATCH(request: Request, { params }: RouteContext<"/api/purchase-orders/[id]">) {
   const { id } = await params;
   const body: { status?: unknown } | null = await request.json().catch(() => null);
   const status = body?.status;
-  if (status !== "ORDERED" && status !== "CANCELLED") return refuse("Choose ordered or cancelled.", 400);
+  if (status !== "ORDERED" && status !== "CANCELLED" && status !== "RECEIVED") return refuse("Choose ordered, cancelled or closed.", 400);
 
   const place = status === "ORDERED";
-  const action = place ? "purchaseOrder.order" : "purchaseOrder.cancel";
+  const [action, verb, done] = {
+    ORDERED: ["purchaseOrder.order", "place", "Placed"],
+    CANCELLED: ["purchaseOrder.cancel", "cancel", "Cancelled"],
+    RECEIVED: ["purchaseOrder.close", "close", "Closed"],
+  }[status];
   const member = await requireEditor(
     canEditPurchaseOrders,
-    { action, entity: "purchaseOrder", entityId: id, summary: `Tried to ${place ? "place" : "cancel"} a purchase order` },
+    { action, entity: "purchaseOrder", entityId: id, summary: `Tried to ${verb} a purchase order` },
     NOT_ALLOWED,
   );
   if (member instanceof Response) return member;
@@ -95,7 +99,7 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/pur
       // Only from the status just checked, so two people cannot both change it.
       const { count } = await db.purchaseOrder.updateMany({ where: { id, organizationId, status: order.status }, data: { status, ...(place && { orderedAt: new Date() }) } });
       if (count === 0) return refuse(MOVED_ON, 409);
-      const summary = `${place ? "Placed" : "Cancelled"} purchase order ${orderCode(order.number)} for ${order.supplier.name}`;
+      const summary = `${done} purchase order ${orderCode(order.number)} for ${order.supplier.name}${status === "RECEIVED" ? " before everything arrived" : ""}`;
       await writeAudit(member, { action, entity: "purchaseOrder", entityId: id, summary }, db);
       return Response.json({ success: true, id });
     });
