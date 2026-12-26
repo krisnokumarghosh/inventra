@@ -31,6 +31,7 @@ model User {
   purchaseOrders PurchaseOrder[]
   receipts       GoodsReceipt[]
   transfers      StockTransfer[]
+  salesOrders    SalesOrder[]
 
   @@unique([email])
   @@map("user")
@@ -147,6 +148,9 @@ model Organization {
   receiptItems     GoodsReceiptItem[]
   transfers        StockTransfer[]
   transferItems    StockTransferItem[]
+  salesOrders      SalesOrder[]
+  salesItems       SalesOrderItem[]
+  reservations     StockReservation[]
 
   @@map("organization")
 }
@@ -229,6 +233,7 @@ model Product {
   orderItems     PurchaseOrderItem[]
   receiptItems   GoodsReceiptItem[]
   transferItems  StockTransferItem[]
+  salesItems     SalesOrderItem[]
 
   @@unique([organizationId, sku])
   @@unique([organizationId, barcode])
@@ -276,6 +281,7 @@ model Warehouse {
   receipts       GoodsReceipt[]
   transfersOut   StockTransfer[]    @relation("transferFrom")
   transfersIn    StockTransfer[]    @relation("transferTo")
+  salesOrders    SalesOrder[]
 
   @@unique([organizationId, name])
   @@map("warehouse")
@@ -301,6 +307,7 @@ model Stock {
   inTransit      Decimal      @default(0) @db.Decimal(14, 3)
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
+  reservations   StockReservation[]
 
   @@unique([warehouseId, productId, batchNumber])
   @@index([organizationId, productId])
@@ -623,4 +630,72 @@ model StockTransferItem {
   @@index([organizationId, productId])
   @@index([productId])
   @@map("stock_transfer_item")
+}
+
+enum SalesOrderStatus {
+  DRAFT
+  /// Stock is held for it. What could not be held is on backorder.
+  CONFIRMED
+  CANCELLED
+}
+
+model SalesOrder {
+  id             String           @id @default(cuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  /// Counts up from 1 in each organization, shown as SO-0001.
+  number         Int
+  warehouseId    String
+  warehouse      Warehouse        @relation(fields: [warehouseId], references: [id])
+  customerName   String
+  customerPhone  String?
+  status         SalesOrderStatus @default(DRAFT)
+  dueDate        DateTime?        @db.Date
+  note           String?
+  createdById    String
+  createdBy      User             @relation(fields: [createdById], references: [id])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  items          SalesOrderItem[]
+
+  @@unique([organizationId, number])
+  @@index([warehouseId])
+  @@index([createdById])
+  @@map("sales_order")
+}
+
+model SalesOrderItem {
+  id             String             @id @default(cuid())
+  organizationId String
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  salesOrderId   String
+  salesOrder     SalesOrder         @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product            @relation(fields: [productId], references: [id])
+  quantity       Decimal            @db.Decimal(12, 3)
+  unitPrice      Decimal            @db.Decimal(12, 2)
+  reservations   StockReservation[]
+
+  @@unique([salesOrderId, productId])
+  @@index([organizationId, productId])
+  @@index([productId])
+  @@map("sales_order_item")
+}
+
+/// Stock held for one order line. The same amount sits in Stock.reserved.
+model StockReservation {
+  id             String         @id @default(cuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  itemId         String
+  item           SalesOrderItem @relation(fields: [itemId], references: [id])
+  stockId        String
+  stock          Stock          @relation(fields: [stockId], references: [id])
+  quantity       Decimal        @db.Decimal(12, 3)
+  createdAt      DateTime       @default(now())
+
+  @@unique([itemId, stockId])
+  @@index([organizationId])
+  @@index([stockId])
+  @@map("stock_reservation")
 }
