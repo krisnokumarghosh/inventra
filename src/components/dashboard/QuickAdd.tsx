@@ -7,6 +7,7 @@ import type { MemberRole } from "@/generated/prisma/enums";
 import { dashboardPath, findMenuItem } from "@/lib/dashboard-menu";
 import { canEditProducts } from "@/lib/product";
 import { canEditPurchaseOrders } from "@/lib/purchase-order";
+import { canMoveStock } from "@/lib/transfer";
 import { canChangeStock } from "@/lib/stock";
 import { canEditSuppliers } from "@/lib/supplier";
 
@@ -16,6 +17,7 @@ const FORMS = [
   { slug: "adjustments", label: "Stock adjustment", allowed: canChangeStock },
   { slug: "suppliers", label: "Supplier", allowed: canEditSuppliers },
   { slug: "purchase-orders", label: "Purchase order", allowed: canEditPurchaseOrders },
+  { slug: "transfers", label: "Transfer", allowed: canMoveStock },
 ];
 
 /** Opens the "add" form of a page straight away. Roles that can only look do not get the button. */

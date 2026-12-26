@@ -42,6 +42,8 @@ export type StockDetails = {
     condition: StockCondition;
     /** Number of the delivery, such as "GRN-0003", when it came from a supplier. */
     delivery: string | null;
+    /** Such as "TR-0003", when it moved between warehouses. */
+    transfer: string | null;
     /** Why, when a person adjusted the stock. */
     adjustment: { kind: AdjustmentKind; reason: AdjustmentReason; note: string | null } | null;
     warehouse: string;
