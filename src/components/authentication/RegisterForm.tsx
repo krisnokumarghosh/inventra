@@ -2,11 +2,10 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import AuthField from "@/components/authentication/AuthField";
 import SubmitButton from "@/components/authentication/SubmitButton";
 import { authClient } from "@/lib/auth-client";
-import { errorToast, successToast } from "@/lib/toasts";
+import { errorToast } from "@/lib/toasts";
 import {
   PASSWORD_MIN,
   PHONE_LENGTH,
@@ -33,7 +32,7 @@ export default function RegisterForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState("");
   const [pending, setPending] = useState(false);
-  const router = useRouter();
+  const [sentTo, setSentTo] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
   function focusField(field: keyof Errors) {
@@ -76,12 +75,13 @@ export default function RegisterForm() {
         email: email.trim(),
         password,
         phone: phone.trim() || undefined,
+        // Where the link in the verification email leads.
+        callbackURL: afterSignIn(window.location.search),
       });
 
       if (!error) {
-        successToast("Account created. You are now signed in.");
-        router.push(afterSignIn(window.location.search));
-        return; // stay pending until the next page replaces the form
+        // Not signed in yet: the link in the email does that.
+        setSentTo(email.trim());
       } else if (error.code?.startsWith("USER_ALREADY_EXISTS")) {
         setErrors({ email: "An account with this email already exists." });
         focusField("email");
@@ -96,6 +96,19 @@ export default function RegisterForm() {
       fail("Could not reach the server. Check your connection and try again.");
     }
     setPending(false);
+  }
+
+  if (sentTo) {
+    return (
+      <div role="status" className="mt-7 space-y-4">
+        <h2 className="type-h4">Check your email</h2>
+        <p className="wrap-anywhere">We sent a link to {sentTo}. Open it to verify your address and sign in. It works for one hour.</p>
+        <p className="text-white/80">Nothing there? Look in spam, or log in to get a new link. If you already have an account with this address, log in instead.</p>
+        <Link href={`/login${window.location.search}`} className="rounded-sm font-bold text-yellow underline underline-offset-4">
+          Log in
+        </Link>
+      </div>
+    );
   }
 
   return (

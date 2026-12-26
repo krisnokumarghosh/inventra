@@ -35,6 +35,13 @@ model User {
   packedDispatches Dispatch[] @relation("packedBy")
   sentDispatches   Dispatch[] @relation("sentBy")
   invitationsSent Invitation[]
+  requestsMade     PurchaseRequest[] @relation("requestsMade")
+  requestsDecided  PurchaseRequest[] @relation("requestsDecided")
+  quotationsMade   Quotation[]
+  paymentsMade     SupplierPayment[] @relation("paymentsMade")
+  paymentsVoided   SupplierPayment[] @relation("paymentsVoided")
+  planPayments     PlanPayment[]
+  joinRequest      JoinRequest?
 
   @@unique([email])
   @@map("user")
@@ -157,6 +164,13 @@ model Organization {
   dispatches     Dispatch[]
   dispatchItems  DispatchItem[]
   invitations    Invitation[]
+  purchaseRequests     PurchaseRequest[]
+  purchaseRequestItems PurchaseRequestItem[]
+  quotations           Quotation[]
+  quotationItems       QuotationItem[]
+  supplierPayments     SupplierPayment[]
+  planPayments         PlanPayment[]
+  joinRequests         JoinRequest[]
 
   @@map("organization")
 }
@@ -260,6 +274,8 @@ model Product {
   receiptItems   GoodsReceiptItem[]
   transferItems  StockTransferItem[]
   salesItems     SalesOrderItem[]
+  requestItems   PurchaseRequestItem[]
+  quotationItems QuotationItem[]
 
   @@unique([organizationId, sku])
   @@unique([organizationId, barcode])
@@ -476,6 +492,8 @@ model Supplier {
   updatedAt      DateTime          @updatedAt
   products       SupplierProduct[]
   orders         PurchaseOrder[]
+  quotations     Quotation[]
+  payments       SupplierPayment[]
 
   @@unique([organizationId, name])
   @@map("supplier")
@@ -527,6 +545,7 @@ model PurchaseOrder {
   updatedAt      DateTime            @updatedAt
   items          PurchaseOrderItem[]
   receipts       GoodsReceipt[]
+  payments       SupplierPayment[]
 
   @@unique([organizationId, number])
   @@index([organizationId, status])
@@ -790,4 +809,177 @@ model DispatchItem {
   @@index([itemId])
   @@index([stockId])
   @@map("dispatch_item")
+}
+
+enum PurchaseRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+/// Staff ask for stock to be bought. An owner or admin decides.
+model PurchaseRequest {
+  id             String                @id @default(cuid())
+  organizationId String
+  organization   Organization          @relation(fields: [organizationId], references: [id])
+  /// Counts up from 1 in each organization, shown as PR-0001.
+  number         Int
+  status         PurchaseRequestStatus @default(PENDING)
+  note           String?
+  requestedById  String
+  requestedBy    User                  @relation("requestsMade", fields: [requestedById], references: [id])
+  decidedById    String?
+  decidedBy      User?                 @relation("requestsDecided", fields: [decidedById], references: [id])
+  decidedAt      DateTime?
+  decisionNote   String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  items          PurchaseRequestItem[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status])
+  @@index([requestedById])
+  @@index([decidedById])
+  @@map("purchase_request")
+}
+
+model PurchaseRequestItem {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  requestId      String
+  request        PurchaseRequest @relation(fields: [requestId], references: [id])
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id])
+  quantity       Decimal         @db.Decimal(12, 3)
+
+  @@unique([requestId, productId])
+  @@index([organizationId])
+  @@index([productId])
+  @@map("purchase_request_item")
+}
+
+enum QuotationStatus {
+  OPEN
+  ACCEPTED
+  REJECTED
+}
+
+/// A supplier's offered prices, kept so they can be compared.
+model Quotation {
+  id             String          @id @default(cuid())
+  organizationId String
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  /// Counts up from 1 in each organization, shown as QT-0001.
+  number         Int
+  supplierId     String
+  supplier       Supplier        @relation(fields: [supplierId], references: [id])
+  status         QuotationStatus @default(OPEN)
+  validUntil     DateTime?       @db.Date
+  note           String?
+  createdById    String
+  createdBy      User            @relation(fields: [createdById], references: [id])
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  items          QuotationItem[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status])
+  @@index([supplierId])
+  @@index([createdById])
+  @@map("quotation")
+}
+
+model QuotationItem {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  quotationId    String
+  quotation      Quotation    @relation(fields: [quotationId], references: [id])
+  productId      String
+  product        Product      @relation(fields: [productId], references: [id])
+  quantity       Decimal      @db.Decimal(12, 3)
+  unitPrice      Decimal      @db.Decimal(12, 2)
+
+  @@unique([quotationId, productId])
+  @@index([organizationId, productId])
+  @@index([productId])
+  @@map("quotation_item")
+}
+
+enum PaymentMethod {
+  CASH
+  BANK
+  MOBILE
+  CHEQUE
+  OTHER
+}
+
+/// A record of money paid to a supplier outside the app. Never deleted, only voided.
+model SupplierPayment {
+  id              String         @id @default(cuid())
+  organizationId  String
+  organization    Organization   @relation(fields: [organizationId], references: [id])
+  supplierId      String
+  supplier        Supplier       @relation(fields: [supplierId], references: [id])
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id])
+  amount          Decimal        @db.Decimal(14, 2)
+  method          PaymentMethod
+  reference       String?
+  note            String?
+  paidOn          DateTime       @db.Date
+  createdById     String
+  createdBy       User           @relation("paymentsMade", fields: [createdById], references: [id])
+  createdAt       DateTime       @default(now())
+  voidedAt        DateTime?
+  voidedById      String?
+  voidedBy        User?          @relation("paymentsVoided", fields: [voidedById], references: [id])
+
+  @@index([organizationId, paidOn])
+  @@index([supplierId])
+  @@index([purchaseOrderId])
+  @@index([createdById])
+  @@index([voidedById])
+  @@map("supplier_payment")
+}
+
+/// A one-time payment for a plan, saved once Stripe confirms it.
+model PlanPayment {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  userId          String
+  user            User         @relation(fields: [userId], references: [id])
+  plan            Plan
+  /// In cents.
+  amount          Int
+  currency        String
+  /// Unique, so one payment can never be counted twice.
+  stripeSessionId String       @unique
+  paidAt          DateTime     @default(now())
+  /// When the receipt was sent. Empty while it is still owed.
+  emailedAt       DateTime?
+
+  @@index([organizationId])
+  @@index([userId])
+  @@map("plan_payment")
+}
+
+/// Someone asking to join. Removed when approved or withdrawn.
+model JoinRequest {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// One open request per person, as an account can be in only one organization.
+  userId         String       @unique
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           MemberRole
+  /// Set when turned down, so the person can see it.
+  rejectedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@map("join_request")
 }

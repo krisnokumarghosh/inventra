@@ -4,6 +4,7 @@ import OrganizationChoice from "@/components/onboarding/OrganizationChoice";
 import SignOutButton from "@/components/authentication/SignOutButton";
 import { serverFetch } from "@/lib/core/server";
 import { requireUser, type Membership } from "@/lib/core/session";
+import type { MyJoinRequest } from "@/lib/member";
 
 export const metadata: Metadata = {
   title: "Get set up — Inventra",
@@ -13,6 +14,8 @@ export const metadata: Metadata = {
 export default async function OnboardingPage() {
   const user = await requireUser();
   if (await serverFetch<Membership | null>("/api/organizations")) redirect("/dashboard");
+
+  const request = await serverFetch<MyJoinRequest>("/api/join-requests");
 
   return (
     <main className="min-h-svh px-10 pt-24 pb-10 max-md:px-4 max-md:pt-20">
@@ -26,7 +29,7 @@ export default async function OnboardingPage() {
         </div>
       </header>
 
-      <OrganizationChoice />
+      <OrganizationChoice request={request} />
     </main>
   );
 }

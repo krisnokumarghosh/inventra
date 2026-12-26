@@ -42,10 +42,11 @@ export async function listMembers({ organizationId, userId, role: actor, plan }:
   const orderBy: Prisma.MemberOrderByWithRelationInput =
     sort === "name" ? { user: { name: direction } } : sort === "role" ? { role: direction } : { createdAt: sort === "joined" ? direction : "asc" };
 
-  const [members, invitations, used] = await Promise.all([
+  const [members, invitations, used, requests] = await Promise.all([
     prisma.member.findMany({ where, orderBy: [orderBy, { id: "asc" }], skip, take, include: { user: { select: { name: true, email: true } } } }),
     prisma.invitation.findMany({ where: { organizationId }, orderBy: { createdAt: "desc" } }),
     usersUsed(organizationId),
+    prisma.joinRequest.findMany({ where: { organizationId, rejectedAt: null }, orderBy: { createdAt: "asc" }, include: { user: { select: { name: true, email: true } } } }),
   ]);
 
   return {
@@ -67,6 +68,7 @@ export async function listMembers({ organizationId, userId, role: actor, plan }:
       expired: expiresAt <= new Date(),
       canManage: canManageRole(actor, role),
     })),
+    requests: requests.map(({ id, role, createdAt, user }) => ({ id, name: user.name, email: user.email, role, askedAt: createdAt.toISOString(), canManage: canManageRole(actor, role) })),
     used,
     limit: Number.isFinite(USER_LIMITS[plan]) ? USER_LIMITS[plan] : null,
     total,

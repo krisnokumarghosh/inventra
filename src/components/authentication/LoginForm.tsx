@@ -53,12 +53,15 @@ export default function LoginForm() {
       const { error } = await authClient.signIn.email({
         email: email.trim(),
         password,
+        callbackURL: afterSignIn(window.location.search),
       });
 
       if (!error) {
         successToast("You are now signed in.");
         router.push(afterSignIn(window.location.search));
         return; // stay pending until the next page replaces the form
+      } else if (error.code === "EMAIL_NOT_VERIFIED") {
+        fail("Verify your email first. We sent you a new link.");
       } else if (error.status === 401) {
         fail("Incorrect email or password.");
       } else if (error.status === 429) {
