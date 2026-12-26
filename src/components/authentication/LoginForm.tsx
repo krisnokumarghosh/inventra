@@ -7,7 +7,7 @@ import AuthField from "@/components/authentication/AuthField";
 import SubmitButton from "@/components/authentication/SubmitButton";
 import { authClient } from "@/lib/auth-client";
 import { errorToast, successToast } from "@/lib/toasts";
-import { emailError } from "@/lib/validation";
+import { afterSignIn, emailError } from "@/lib/validation";
 
 type Errors = { email?: string; password?: string };
 
@@ -57,7 +57,7 @@ export default function LoginForm() {
 
       if (!error) {
         successToast("You are now signed in.");
-        router.push("/onboarding");
+        router.push(afterSignIn(window.location.search));
         return; // stay pending until the next page replaces the form
       } else if (error.status === 401) {
         fail("Incorrect email or password.");

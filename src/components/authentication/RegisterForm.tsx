@@ -10,6 +10,7 @@ import { errorToast, successToast } from "@/lib/toasts";
 import {
   PASSWORD_MIN,
   PHONE_LENGTH,
+  afterSignIn,
   emailError,
   nameError,
   passwordError,
@@ -79,7 +80,7 @@ export default function RegisterForm() {
 
       if (!error) {
         successToast("Account created. You are now signed in.");
-        router.push("/onboarding");
+        router.push(afterSignIn(window.location.search));
         return; // stay pending until the next page replaces the form
       } else if (error.code?.startsWith("USER_ALREADY_EXISTS")) {
         setErrors({ email: "An account with this email already exists." });
