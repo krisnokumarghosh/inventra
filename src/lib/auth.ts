@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
+import { after } from "next/server";
 import { sendEmail } from "./core/email";
 import { prisma } from "./prisma";
 import { nameError, phoneError } from "./validation";
@@ -16,7 +17,21 @@ function assertValidProfile(data: Record<string, unknown>) {
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
-  emailAndPassword: { enabled: true, requireEmailVerification: true },
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      // Sent after the reply, so the response time does not reveal whether the account exists.
+      after(async () => {
+        try {
+          await sendEmail(user.email, "Reset your Inventra password", `Open this link to choose a new password. It works for one hour.\n\n${url}\n\nIf you did not ask for this, ignore this email. Your password stays the same.`);
+        } catch (error) {
+          console.error("Could not send the reset email", error);
+        }
+      });
+    },
+  },
   emailVerification: {
     sendOnSignUp: true,
     // Someone who lost the first email gets a new link by trying to log in.

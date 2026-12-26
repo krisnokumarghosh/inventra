@@ -112,6 +112,15 @@ export default function LoginForm() {
         error={errors.password}
       />
 
+      <p className="text-right">
+        <Link
+          href="/forgot-password"
+          className="rounded-sm font-bold text-yellow underline underline-offset-4"
+        >
+          Forgot password?
+        </Link>
+      </p>
+
       {formError && (
         <p
           role="alert"
