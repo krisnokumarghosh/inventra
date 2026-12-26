@@ -9,9 +9,10 @@ import SupplierFormModal from "@/components/dashboard/suppliers/SupplierFormModa
 import { setSupplierStatus } from "@/lib/actions/supplier";
 import { compactButtonClass } from "@/lib/styles";
 import type { Supplier } from "@/lib/supplier";
+import { useAddForm } from "@/lib/use-add-form";
 
 export function AddSupplier() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useAddForm();
 
   return (
     <>

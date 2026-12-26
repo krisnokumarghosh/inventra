@@ -75,7 +75,7 @@ function WarehouseForm({ warehouse, onClose }: WarehouseFormProps) {
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit}>
       <div className="space-y-5 px-6 py-5 max-md:px-4">
-        <Modal.Heading className="type-h4 text-ink">{warehouse ? "Edit warehouse" : "Add a warehouse"}</Modal.Heading>
+        <Modal.Heading className="type-large font-bold text-ink">{warehouse ? "Edit warehouse" : "Add a warehouse"}</Modal.Heading>
         <Field compact name="name" label="Name" error={errors.name}>
           <input {...control("name")} maxLength={60} placeholder="e.g. Dhaka main store" autoFocus />
         </Field>

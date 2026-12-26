@@ -6,7 +6,7 @@ import { Button, Modal } from "@heroui/react";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { addOpeningStock } from "@/lib/actions/stock";
-import { unitOf } from "@/lib/product";
+import { quantityTypingError, unitOf } from "@/lib/product";
 import { formatDay, formatQuantity, openingErrors, type OpeningErrors, type OpeningInput, type StockOptions } from "@/lib/stock";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { successToast } from "@/lib/toasts";
@@ -71,7 +71,11 @@ export default function OpeningStockForm({ options, productId = "", onClose }: {
     id: field,
     name: field,
     value: values[field],
-    onChange: (event: React.ChangeEvent<HTMLInputElement>) => change(field, event.target.value),
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      const problem = field === "quantity" && quantityTypingError(event.target.value);
+      if (problem) setErrors((previous) => ({ ...previous, quantity: problem }));
+      else change(field, event.target.value);
+    },
     "aria-invalid": Boolean(errors[field]),
     "aria-describedby": messageId(field),
     className: compactControlClass,
@@ -92,7 +96,7 @@ export default function OpeningStockForm({ options, productId = "", onClose }: {
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="px-6 pt-5 pb-1 max-md:px-4">
-        <Modal.Heading className="type-h4 text-ink">{checking ? "Is this right?" : "Add opening stock"}</Modal.Heading>
+        <Modal.Heading className="type-large font-bold text-ink">{checking ? "Is this right?" : "Add opening stock"}</Modal.Heading>
         <p className="mt-1 text-sm text-muted">{checking ? "It goes into the stock history, and history cannot be erased." : "Enter what is on your shelves today."}</p>
       </div>
 
@@ -142,7 +146,7 @@ export default function OpeningStockForm({ options, productId = "", onClose }: {
                   <input {...control("batchNumber")} type="text" maxLength={40} placeholder="Printed on the box" autoComplete="off" />
                 </Field>
                 <Field compact name="expiryDate" label="Expiry date" error={errors.expiryDate}>
-                  <input {...control("expiryDate")} type="date" />
+                  <input {...control("expiryDate")} type="date" min="2000-01-01" max="2099-12-31" />
                 </Field>
               </div>
             )}

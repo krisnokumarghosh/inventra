@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import { Button, Modal } from "@heroui/react";
 import { SlidersHorizontal } from "lucide-react";
 import AdjustmentForm from "@/components/dashboard/adjustments/AdjustmentForm";
 import type { StockPlace } from "@/lib/adjustment";
 import { compactButtonClass } from "@/lib/styles";
+import { useAddForm } from "@/lib/use-add-form";
 
 /** `main` makes it the yellow button, for the page where it is the most important one. */
 type AdjustStockProps = { places: StockPlace[]; productId?: string; main?: boolean };
 
 /** The button and its window. Without any stock there is nothing to adjust, so it says what to do first. */
 export default function AdjustStock({ places, productId, main }: AdjustStockProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useAddForm();
 
   return (
     <>
@@ -26,7 +26,7 @@ export default function AdjustStock({ places, productId, main }: AdjustStockProp
               <AdjustmentForm places={places} productId={productId} onClose={() => setOpen(false)} />
             ) : (
               <div className="p-6">
-                <Modal.Heading className="type-h4 text-ink">No stock to adjust yet</Modal.Heading>
+                <Modal.Heading className="type-large font-bold text-ink">No stock to adjust yet</Modal.Heading>
                 <p className="mt-2 text-sm text-muted">Open Stock and use “Add opening stock” first. After that you can correct it here.</p>
                 <div className="mt-5 flex justify-end">
                   <Button onPress={() => setOpen(false)} className={compactButtonClass.plain}>

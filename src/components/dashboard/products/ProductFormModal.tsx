@@ -8,7 +8,7 @@ import PhotoPicker from "@/components/dashboard/products/PhotoPicker";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { saveProduct } from "@/lib/actions/product";
-import { categoryOptions, formatMoney, productErrors, unitOf, PRODUCT_UNITS, type Category, type Product, type ProductErrors, type ProductInput } from "@/lib/product";
+import { categoryOptions, formatMoney, priceTypingError, productErrors, quantityTypingError, unitOf, PRODUCT_UNITS, type Category, type Product, type ProductErrors, type ProductInput } from "@/lib/product";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { errorToast, successToast } from "@/lib/toasts";
 
@@ -18,6 +18,14 @@ const FIELD_ORDER: (keyof ProductInput)[] = ["name", "categoryId", "unit", "cost
 const EXTRA_FIELDS: (keyof ProductInput)[] = ["minStock", "maxStock", "sku", "barcode", "description"];
 
 const NO_CATEGORY = "none";
+
+/** Fields that only take numbers. */
+const NUMBER_CHECKS: Partial<Record<keyof ProductInput, (value: string) => string | undefined>> = {
+  costPrice: priceTypingError,
+  sellingPrice: priceTypingError,
+  minStock: quantityTypingError,
+  maxStock: quantityTypingError,
+};
 
 type ProductFormProps = {
   /** Leave it out to add a new product. */
@@ -108,7 +116,11 @@ function ProductForm({ product, categories, currency, onClose }: ProductFormProp
     id: field,
     name: field,
     value: values[field],
-    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(field, event.target.value),
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const problem = NUMBER_CHECKS[field]?.(event.target.value);
+      if (problem) setErrors((previous) => ({ ...previous, [field]: problem }));
+      else change(field, event.target.value);
+    },
     "aria-invalid": Boolean(errors[field]),
     "aria-describedby": messageId(field),
     className: compactControlClass,
@@ -121,7 +133,7 @@ function ProductForm({ product, categories, currency, onClose }: ProductFormProp
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="px-6 pt-5 pb-1 max-md:px-4">
-        <Modal.Heading className="type-h4 text-ink">{product ? "Edit product" : "Add a product"}</Modal.Heading>
+        <Modal.Heading className="type-large font-bold text-ink">{product ? "Edit product" : "Add a product"}</Modal.Heading>
       </div>
 
       <div className="min-h-0 flex-1 scrollbar-thin space-y-5 overflow-y-auto px-6 py-5 max-md:px-4">

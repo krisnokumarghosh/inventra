@@ -60,7 +60,7 @@ export default async function StockPage({ role, searchParams }: { role: MemberRo
                 aria-current={active ? "true" : undefined}
                 className={`block h-full rounded-2xl p-4 transition-colors duration-300 max-md:p-3 ${active ? "bg-yellow" : "bg-green-50 hover:bg-green-100"}`}
               >
-                <span className="type-h4 block tabular-nums">{value}</span>
+                <span className="type-large block font-semibold tabular-nums">{value}</span>
                 <span className={`mt-0.5 block text-sm ${active ? "font-bold" : "text-muted"}`}>{label}</span>
               </Link>
             </li>

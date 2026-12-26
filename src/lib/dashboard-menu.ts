@@ -261,6 +261,9 @@ export function menuFor(role: MemberRole) {
   return MENU.map((group) => ({ ...group, items: group.items.filter((item) => item.roles.includes(role)) })).filter((group) => group.items.length > 0);
 }
 
+/** The name of the group a section belongs to, such as "Inventory" for "products". */
+export const groupOf = (slug: string) => MENU.find((group) => group.items.some((item) => item.slug === slug))?.label;
+
 export function findMenuItem(slug: string) {
   return MENU.flatMap((group) => group.items).find((item) => item.slug === slug);
 }

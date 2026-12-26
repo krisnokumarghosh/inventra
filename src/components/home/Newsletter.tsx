@@ -27,6 +27,7 @@ export default function Newsletter() {
           id="newsletter-email"
           name="email"
           type="email"
+          maxLength={254}
           required
           fullWidth
           placeholder="Your email"

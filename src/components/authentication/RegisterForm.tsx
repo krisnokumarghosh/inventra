@@ -14,6 +14,7 @@ import {
   nameError,
   passwordError,
   phoneError,
+  phoneTypingError,
 } from "@/lib/validation";
 
 type Errors = {
@@ -108,6 +109,7 @@ export default function RegisterForm() {
         label="Full name"
         type="text"
         autoComplete="name"
+        maxLength={100}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -122,6 +124,7 @@ export default function RegisterForm() {
         label="Email address"
         type="email"
         autoComplete="email"
+        maxLength={254}
         value={email}
         onChange={(e) => {
           setEmail(e.target.value);
@@ -138,11 +141,11 @@ export default function RegisterForm() {
         type="tel"
         inputMode="numeric"
         autoComplete="tel-national"
-        minLength={PHONE_LENGTH}
-        maxLength={PHONE_LENGTH}
         optional
         value={phone}
         onChange={(e) => {
+          const problem = phoneTypingError(e.target.value);
+          if (problem) return setErrors((current) => ({ ...current, phone: problem }));
           setPhone(e.target.value);
           clearError("phone");
         }}
