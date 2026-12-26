@@ -34,6 +34,7 @@ model User {
   salesOrders    SalesOrder[]
   packedDispatches Dispatch[] @relation("packedBy")
   sentDispatches   Dispatch[] @relation("sentBy")
+  invitationsSent Invitation[]
 
   @@unique([email])
   @@map("user")
@@ -155,6 +156,7 @@ model Organization {
   reservations     StockReservation[]
   dispatches     Dispatch[]
   dispatchItems  DispatchItem[]
+  invitations    Invitation[]
 
   @@map("organization")
 }
@@ -173,6 +175,26 @@ model Member {
   @@unique([organizationId, userId])
   @@index([userId])
   @@map("member")
+}
+
+/// Waiting for someone to join. Removed when it is accepted or cancelled.
+model Invitation {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// Only an account with this email can accept.
+  email          String
+  role           MemberRole
+  /// SHA-256 of the secret in the link. The secret itself is never stored.
+  tokenHash      String       @unique
+  invitedById    String
+  invitedBy      User         @relation(fields: [invitedById], references: [id])
+  createdAt      DateTime     @default(now())
+  expiresAt      DateTime
+
+  @@unique([organizationId, email])
+  @@index([invitedById])
+  @@map("invitation")
 }
 
 enum ProductUnit {

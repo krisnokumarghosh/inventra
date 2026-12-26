@@ -1,4 +1,10 @@
 /** Sign-up rules, shared by the form and the server so they cannot drift apart. */
+/** Where to go after signing in: back to an invitation, and nowhere else the address may ask for. */
+export const afterSignIn = (search: string) => {
+  const next = new URLSearchParams(search).get("next") ?? "";
+  return /^\/invite\/[\w-]{43}$/.test(next) ? next : "/onboarding";
+};
+
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 

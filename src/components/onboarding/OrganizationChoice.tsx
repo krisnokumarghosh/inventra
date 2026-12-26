@@ -17,13 +17,13 @@ const OPTIONS = [
     key: "join",
     title: "Join organization",
     description: "For team members whose business already uses Inventra.",
-    points: ["Ask your admin for an invitation", "Accept it with this account", "Start with the role you are given"],
+    points: ["Ask your admin for an invitation link", "Open it while signed in with the invited email", "Start with the role you are given"],
     tone: "bg-sand",
     pill: "white",
   },
 ] as const;
 
-/** The two ways into a workspace. Joining is not built yet, so choosing it says so. */
+/** The two ways into a workspace. Joining happens through the link an admin sends. */
 export default function OrganizationChoice() {
   const [joinChosen, setJoinChosen] = useState(false);
   const router = useRouter();
@@ -55,7 +55,7 @@ export default function OrganizationChoice() {
       </div>
 
       <p role="status" className="rounded-2xl bg-green-50 px-8 not-empty:mt-4 not-empty:py-5 max-md:px-5">
-        {joinChosen && "Join organization isn’t available yet. It’s the next thing to be built."}
+        {joinChosen && "Open the invitation link your admin sent you. No link yet? Ask them to invite this account’s email."}
       </p>
     </>
   );
