@@ -8,7 +8,7 @@ import StatusDialog from "@/components/dashboard/list/StatusDialog";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { removeSupplierProduct, saveSupplierPrice } from "@/lib/actions/supplier";
-import { unitOf } from "@/lib/product";
+import { priceTypingError, unitOf } from "@/lib/product";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { priceError, type PriceErrors, type SupplierPrice, type SupplierProductOption } from "@/lib/supplier";
 import { successToast } from "@/lib/toasts";
@@ -66,7 +66,7 @@ function PriceModal({ isOpen, ...props }: PriceFormProps & { isOpen: boolean }) 
             <PriceForm {...props} />
           ) : (
             <div className="p-6">
-              <Modal.Heading className="type-h4 text-ink">No products left to add</Modal.Heading>
+              <Modal.Heading className="type-large font-bold text-ink">No products left to add</Modal.Heading>
               <p className="mt-2 text-sm text-muted">Every active product is already on this list. New ones are added on the Products page.</p>
               <div className="mt-5 flex justify-end">
                 <Button onPress={props.onClose} className={compactButtonClass.plain}>
@@ -124,7 +124,7 @@ function PriceForm({ supplierId, currency, options, price: currentPrice, onClose
     <form ref={formRef} noValidate onSubmit={handleSubmit}>
       <div className="space-y-5 px-6 py-5 max-md:px-4">
         <div>
-          <Modal.Heading className="type-h4 text-ink">{isEdit ? "Change the price" : "Add a product"}</Modal.Heading>
+          <Modal.Heading className="type-large font-bold text-ink">{isEdit ? "Change the price" : "Add a product"}</Modal.Heading>
           <p className="mt-1 text-sm wrap-anywhere text-muted">{isEdit ? product?.name : "Something you buy from this supplier."}</p>
         </div>
         {!isEdit && (
@@ -156,8 +156,9 @@ function PriceForm({ supplierId, currency, options, price: currentPrice, onClose
             placeholder="0.00"
             value={price}
             onChange={(event) => {
-              setPrice(event.target.value);
-              setErrors({ ...errors, price: undefined });
+              const problem = priceTypingError(event.target.value);
+              if (!problem) setPrice(event.target.value);
+              setErrors({ ...errors, price: problem });
             }}
             aria-invalid={Boolean(errors.price)}
             aria-describedby={messageId("price")}

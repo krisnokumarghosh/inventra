@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { Button, Modal } from "@heroui/react";
 import { Plus } from "lucide-react";
 import OpeningStockForm from "@/components/dashboard/stock/OpeningStockForm";
 import type { StockOptions } from "@/lib/stock";
 import { compactButtonClass } from "@/lib/styles";
+import { useAddForm } from "@/lib/use-add-form";
 
 type AddStockProps = { options: StockOptions; productId?: string; warehousesPath?: string };
 
 /** The button and its window. Without a warehouse or a product there is nothing to fill in, so it says what to do first. */
 export default function AddStock({ options, productId, warehousesPath }: AddStockProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useAddForm();
   const missing = options.warehouses.length === 0 ? "warehouse" : options.products.length === 0 ? "product" : null;
 
   return (
@@ -25,7 +25,7 @@ export default function AddStock({ options, productId, warehousesPath }: AddStoc
           <Modal.Dialog className="w-full max-w-md rounded-2xl! bg-paper p-0 font-medium text-ink">
             {missing ? (
               <div className="p-6">
-                <Modal.Heading className="type-h4 text-ink">Add a {missing} first</Modal.Heading>
+                <Modal.Heading className="type-large font-bold text-ink">Add a {missing} first</Modal.Heading>
                 <p className="mt-2 text-sm text-muted">
                   {missing === "product"
                     ? "Stock belongs to a product, and you have no active products yet."

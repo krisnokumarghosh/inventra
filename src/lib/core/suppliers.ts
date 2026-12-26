@@ -47,13 +47,13 @@ export async function findSupplierErrors(input: SupplierInput, organizationId: s
 
 export const toSupplierData = (input: SupplierInput) => ({
   name: input.name,
-  contactName: input.contactName || null,
-  phone: input.phone || null,
-  email: input.email || null,
-  address: input.address || null,
+  contactName: input.contactName,
+  phone: input.phone,
+  email: input.email,
+  address: input.address,
   note: input.note || null,
-  deliveryDays: input.deliveryDays ? Number(input.deliveryDays) : null,
-  paymentDays: input.paymentDays ? Number(input.paymentDays) : null,
+  deliveryDays: Number(input.deliveryDays),
+  paymentDays: Number(input.paymentDays),
 });
 
 /** The organization's suppliers: searched, filtered, sorted and split into pages. */

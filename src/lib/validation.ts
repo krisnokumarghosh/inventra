@@ -23,6 +23,13 @@ export function phoneError(phone: string) {
   }
 }
 
+/** Problem while the phone number is still being typed. An unfinished number is fine. */
+export const phoneTypingError = (phone: string) => (/^\d*$/.test(phone.trim()) && phone.trim().length <= PHONE_LENGTH ? undefined : phoneError(phone));
+
+/** Problem while a price or quantity is still being typed, such as a letter. An unfinished number, like "12.", is fine. */
+export const numberTypingError = (value: string, digits: number, decimals: number) =>
+  new RegExp(`^\\d{0,${digits}}(\\.\\d{0,${decimals}})?$`).test(value.trim()) ? undefined : `Use numbers only, up to ${digits} digits and ${decimals} decimals.`;
+
 export function passwordError(password: string) {
   if (!password) return "Enter a password.";
   if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;

@@ -1,4 +1,5 @@
 import type { MemberRole, ProductStatus, ProductUnit } from "@/generated/prisma/enums";
+import { numberTypingError } from "@/lib/validation";
 
 export const PRODUCT_EDITORS: MemberRole[] = ["OWNER", "ADMIN", "INVENTORY_MANAGER"];
 /** The cost price gives away the profit margin, so sales and warehouse managers do not get it. */
@@ -97,6 +98,8 @@ export type SaveResult = { success: true } | { success: false; message: string }
 
 export const isPrice = (value: string) => /^\d{1,10}(\.\d{1,2})?$/.test(value.trim());
 const isQuantity = (value: string) => /^\d{1,9}(\.\d{1,3})?$/.test(value.trim());
+export const priceTypingError = (value: string) => numberTypingError(value, 10, 2);
+export const quantityTypingError = (value: string) => numberTypingError(value, 9, 3);
 
 /** Rules shared by the form and the API. Only fields with a problem are returned. */
 export function productErrors(input: ProductInput): ProductErrors {

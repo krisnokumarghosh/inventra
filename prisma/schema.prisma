@@ -28,6 +28,9 @@ model User {
   auditLogs     AuditLog[]
   movements     StockMovement[]
   adjustments   StockAdjustment[]
+  purchaseOrders PurchaseOrder[]
+  receipts       GoodsReceipt[]
+  transfers      StockTransfer[]
 
   @@unique([email])
   @@map("user")
@@ -138,6 +141,12 @@ model Organization {
   adjustments      StockAdjustment[]
   suppliers        Supplier[]
   supplierProducts SupplierProduct[]
+  purchaseOrders   PurchaseOrder[]
+  purchaseItems    PurchaseOrderItem[]
+  receipts         GoodsReceipt[]
+  receiptItems     GoodsReceiptItem[]
+  transfers        StockTransfer[]
+  transferItems    StockTransferItem[]
 
   @@map("organization")
 }
@@ -217,6 +226,9 @@ model Product {
   movements      StockMovement[]
   adjustments    StockAdjustment[]
   suppliers      SupplierProduct[]
+  orderItems     PurchaseOrderItem[]
+  receiptItems   GoodsReceiptItem[]
+  transferItems  StockTransferItem[]
 
   @@unique([organizationId, sku])
   @@unique([organizationId, barcode])
@@ -261,6 +273,9 @@ model Warehouse {
   stock          Stock[]
   movements      StockMovement[]
   adjustments    StockAdjustment[]
+  receipts       GoodsReceipt[]
+  transfersOut   StockTransfer[]    @relation("transferFrom")
+  transfersIn    StockTransfer[]    @relation("transferTo")
 
   @@unique([organizationId, name])
   @@map("warehouse")
@@ -296,6 +311,8 @@ model Stock {
 enum StockMovementType {
   OPENING
   ADJUSTMENT
+  RECEIPT
+  TRANSFER
 }
 
 /// The conditions people can set by hand.
@@ -379,12 +396,20 @@ model StockMovement {
   /// Cost of one unit at that moment, kept for FIFO and average cost.
   unitCost       Decimal           @db.Decimal(12, 2)
   createdAt      DateTime          @default(now())
+  /// Set when the stock came in with a delivery.
+  receiptId      String?
+  receipt        GoodsReceipt?     @relation(fields: [receiptId], references: [id])
+  /// Set when the stock left or arrived with a transfer.
+  transferId     String?
+  transfer       StockTransfer?    @relation(fields: [transferId], references: [id])
 
   @@index([organizationId, productId, createdAt])
   @@index([productId])
   @@index([warehouseId])
   @@index([userId])
   @@index([adjustmentId])
+  @@index([receiptId])
+  @@index([transferId])
   @@map("stock_movement")
 }
 
@@ -412,6 +437,7 @@ model Supplier {
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
   products       SupplierProduct[]
+  orders         PurchaseOrder[]
 
   @@unique([organizationId, name])
   @@map("supplier")
@@ -433,4 +459,168 @@ model SupplierProduct {
   @@unique([supplierId, productId])
   @@index([organizationId, productId])
   @@map("supplier_product")
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  ORDERED
+  PARTIALLY_RECEIVED
+  /// Everything arrived, or the rest was given up on.
+  RECEIVED
+  CANCELLED
+}
+
+/// What the organization asked a supplier to send. Stock only changes when the goods are received.
+model PurchaseOrder {
+  id             String              @id @default(cuid())
+  organizationId String
+  organization   Organization        @relation(fields: [organizationId], references: [id])
+  /// Counts up from 1 in each organization, shown as PO-0001.
+  number         Int
+  supplierId     String
+  supplier       Supplier            @relation(fields: [supplierId], references: [id])
+  status         PurchaseOrderStatus @default(DRAFT)
+  expectedDate   DateTime?           @db.Date
+  note           String?
+  createdById    String
+  createdBy      User                @relation(fields: [createdById], references: [id])
+  orderedAt      DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  items          PurchaseOrderItem[]
+  receipts       GoodsReceipt[]
+
+  @@unique([organizationId, number])
+  @@index([organizationId, status])
+  @@index([supplierId])
+  @@index([createdById])
+  @@map("purchase_order")
+}
+
+/// One product on a purchase order, at the price agreed then.
+model PurchaseOrderItem {
+  id              String        @id @default(cuid())
+  organizationId  String
+  organization    Organization  @relation(fields: [organizationId], references: [id])
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  productId       String
+  product         Product       @relation(fields: [productId], references: [id])
+  quantity        Decimal       @db.Decimal(12, 3)
+  unitPrice       Decimal       @db.Decimal(12, 2)
+
+  @@unique([purchaseOrderId, productId])
+  @@index([organizationId, productId])
+  @@index([productId])
+  @@map("purchase_order_item")
+}
+
+/// One delivery against a purchase order (goods received note). Rows are only ever added.
+model GoodsReceipt {
+  id              String             @id @default(cuid())
+  organizationId  String
+  organization    Organization       @relation(fields: [organizationId], references: [id])
+  /// Counts up from 1 in each organization, shown as GRN-0001.
+  number          Int
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id])
+  warehouseId     String
+  warehouse       Warehouse          @relation(fields: [warehouseId], references: [id])
+  userId          String
+  user            User               @relation(fields: [userId], references: [id])
+  /// Sent by the form, so a repeated submit cannot add the stock twice.
+  requestId       String
+  note            String?
+  createdAt       DateTime           @default(now())
+  items           GoodsReceiptItem[]
+  movements       StockMovement[]
+
+  @@unique([organizationId, number])
+  @@unique([organizationId, requestId])
+  @@index([purchaseOrderId])
+  @@index([warehouseId])
+  @@index([userId])
+  @@map("goods_receipt")
+}
+
+model GoodsReceiptItem {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  receiptId      String
+  receipt        GoodsReceipt @relation(fields: [receiptId], references: [id])
+  productId      String
+  product        Product      @relation(fields: [productId], references: [id])
+  batchNumber    String       @default("")
+  expiryDate     DateTime?    @db.Date
+  /// Arrived in good condition.
+  quantity       Decimal      @db.Decimal(12, 3)
+  /// Arrived broken. It counts as delivered, but cannot be sold.
+  damaged        Decimal      @default(0) @db.Decimal(12, 3)
+
+  @@unique([receiptId, productId])
+  @@index([organizationId, productId])
+  @@index([productId])
+  @@map("goods_receipt_item")
+}
+
+enum TransferStatus {
+  REQUESTED
+  APPROVED
+  IN_TRANSIT
+  PARTIALLY_RECEIVED
+  /// Everything arrived, or the rest was written off as missing.
+  RECEIVED
+  REJECTED
+  CANCELLED
+}
+
+/// Stock moving from one warehouse to another. While on the road it counts as in transit at the receiving one.
+model StockTransfer {
+  id              String              @id @default(cuid())
+  organizationId  String
+  organization    Organization        @relation(fields: [organizationId], references: [id])
+  /// Counts up from 1 in each organization, shown as TR-0001.
+  number          Int
+  fromWarehouseId String
+  fromWarehouse   Warehouse           @relation("transferFrom", fields: [fromWarehouseId], references: [id])
+  toWarehouseId   String
+  toWarehouse     Warehouse           @relation("transferTo", fields: [toWarehouseId], references: [id])
+  status          TransferStatus      @default(REQUESTED)
+  note            String?
+  requestedById   String
+  requestedBy     User                @relation(fields: [requestedById], references: [id])
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  items           StockTransferItem[]
+  movements       StockMovement[]
+
+  @@unique([organizationId, number])
+  @@index([fromWarehouseId])
+  @@index([toWarehouseId])
+  @@index([requestedById])
+  @@map("stock_transfer")
+}
+
+model StockTransferItem {
+  id             String        @id @default(cuid())
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  transferId     String
+  transfer       StockTransfer @relation(fields: [transferId], references: [id])
+  productId      String
+  product        Product       @relation(fields: [productId], references: [id])
+  batchNumber    String        @default("")
+  expiryDate     DateTime?     @db.Date
+  quantity       Decimal       @db.Decimal(12, 3)
+  /// Arrived in good condition.
+  received       Decimal       @default(0) @db.Decimal(12, 3)
+  damaged        Decimal       @default(0) @db.Decimal(12, 3)
+  /// Never arrived, written off when the transfer was closed.
+  missing        Decimal       @default(0) @db.Decimal(12, 3)
+
+  @@unique([transferId, productId, batchNumber])
+  @@index([organizationId, productId])
+  @@index([productId])
+  @@map("stock_transfer_item")
 }

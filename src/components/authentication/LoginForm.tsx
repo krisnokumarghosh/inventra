@@ -84,6 +84,7 @@ export default function LoginForm() {
         label="Email address"
         type="email"
         autoComplete="email"
+        maxLength={254}
         value={email}
         onChange={(e) => {
           setEmail(e.target.value);

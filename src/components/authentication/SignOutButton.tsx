@@ -33,7 +33,7 @@ export default function SignOutButton({ iconOnly }: { iconOnly?: boolean }) {
           variant="ghost"
           aria-label="Log out"
           onPress={() => setOpen(true)}
-          className="size-9 min-w-0 shrink-0 cursor-pointer rounded-lg bg-white/10 text-white transition-colors duration-300 hover:bg-white/20 data-[hovered=true]:bg-white/20 max-lg:size-11"
+          className="size-9 min-w-0 shrink-0 cursor-pointer rounded-lg bg-transparent text-ink transition-colors duration-300 hover:bg-green-100 data-[hovered=true]:bg-green-100 max-lg:size-11"
         >
           <LogOut aria-hidden="true" className="size-4" />
         </Button>

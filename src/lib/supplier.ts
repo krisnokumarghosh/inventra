@@ -50,9 +50,26 @@ export type SaveSupplierResult = { success: true } | { success: false; message: 
 export type PriceErrors = { productId?: string; price?: string };
 export type SavePriceResult = { success: true } | { success: false; message: string; errors?: PriceErrors };
 
-const daysError = (value: string) => (value.trim() && !(/^\d{1,3}$/.test(value.trim()) && Number(value) <= 365) ? "Enter whole days, from 0 to 365." : undefined);
+export const PHONE_MIN_DIGITS = 7;
+/** The longest phone number any country uses. */
+export const PHONE_MAX_DIGITS = 15;
+export const MAX_DAYS = 365;
 
-/** Rules shared by the form and the API. Only the name is required. */
+const PHONE_ERROR = `Use ${PHONE_MIN_DIGITS} to ${PHONE_MAX_DIGITS} digits, such as +880 1712 345678.`;
+const DAYS_ERROR = `Enter whole days, from 0 to ${MAX_DAYS}.`;
+
+const digitsIn = (value: string) => value.replace(/\D/g, "").length;
+// Suppliers can be abroad, so any country's number is fine.
+const isPhoneText = (value: string) => /^\+?[\d ()-]{0,25}$/.test(value) && digitsIn(value) <= PHONE_MAX_DIGITS;
+const isDaysText = (value: string) => /^\d{0,3}$/.test(value) && Number(value) <= MAX_DAYS;
+
+/** Problem with text while it is being typed, such as a letter in a number. Unfinished numbers are fine. */
+export function typingError(field: keyof SupplierInput, value: string) {
+  if (field === "phone" && !isPhoneText(value.trim())) return PHONE_ERROR;
+  if ((field === "deliveryDays" || field === "paymentDays") && !isDaysText(value)) return DAYS_ERROR;
+}
+
+/** Rules shared by the form and the API. Everything except the note is required. */
 export function supplierErrors(input: SupplierInput): SupplierErrors {
   const errors: SupplierErrors = {};
   const tooLong = (field: keyof SupplierInput, limit: number) => {
@@ -61,20 +78,21 @@ export function supplierErrors(input: SupplierInput): SupplierErrors {
 
   if (!input.name.trim()) errors.name = "Enter the supplier’s name.";
   else tooLong("name", 100);
-  tooLong("contactName", 100);
-  // Suppliers can be abroad, so any country's number is fine.
-  if (input.phone.trim() && !/^\+?[\d\s()-]{5,24}$/.test(input.phone.trim())) errors.phone = "Enter a phone number, such as +880 1712 345678.";
-  if (input.email.trim()) {
-    const problem = emailError(input.email);
-    if (problem) errors.email = problem;
-    else tooLong("email", 254);
+  if (!input.contactName.trim()) errors.contactName = "Enter who you talk to.";
+  else tooLong("contactName", 100);
+  const phone = input.phone.trim();
+  if (!phone) errors.phone = "Enter the supplier’s phone number.";
+  else if (!isPhoneText(phone) || digitsIn(phone) < PHONE_MIN_DIGITS) errors.phone = PHONE_ERROR;
+  if (!input.email.trim()) errors.email = "Enter the supplier’s email address.";
+  else if (emailError(input.email)) errors.email = emailError(input.email);
+  else tooLong("email", 254);
+  if (!input.address.trim()) errors.address = "Enter the supplier’s address.";
+  else tooLong("address", 200);
+  for (const field of ["deliveryDays", "paymentDays"] as const) {
+    const days = input[field].trim();
+    if (!days || !isDaysText(days)) errors[field] = DAYS_ERROR;
   }
-  tooLong("address", 200);
   tooLong("note", 500);
-  const deliveryDays = daysError(input.deliveryDays);
-  if (deliveryDays) errors.deliveryDays = deliveryDays;
-  const paymentDays = daysError(input.paymentDays);
-  if (paymentDays) errors.paymentDays = paymentDays;
 
   return errors;
 }

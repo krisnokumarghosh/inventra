@@ -9,7 +9,7 @@ import Field, { messageId } from "@/components/ui/Field";
 import type { AdjustmentKind, StockCondition } from "@/generated/prisma/enums";
 import { adjustStock } from "@/lib/actions/adjustment";
 import { CONDITIONS, KINDS, REASON_LABELS, adjustmentErrors, conditionLabel, type AdjustmentErrors, type AdjustmentInput, type StockPlace } from "@/lib/adjustment";
-import { unitOf } from "@/lib/product";
+import { quantityTypingError, unitOf } from "@/lib/product";
 import { formatQuantity } from "@/lib/stock";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { successToast } from "@/lib/toasts";
@@ -95,7 +95,11 @@ export default function AdjustmentForm({ places, productId: initialProduct = "",
     type: "text",
     value: values[field],
     autoComplete: "off",
-    onChange: (event: React.ChangeEvent<HTMLInputElement>) => change({ [field]: event.target.value }),
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      const problem = field === "quantity" && quantityTypingError(event.target.value);
+      if (problem) setErrors((previous) => ({ ...previous, quantity: problem }));
+      else change({ [field]: event.target.value });
+    },
     "aria-invalid": Boolean(errors[field]),
     "aria-describedby": messageId(field),
     className: compactControlClass,
@@ -118,7 +122,7 @@ export default function AdjustmentForm({ places, productId: initialProduct = "",
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="px-6 pt-5 pb-1 max-md:px-4">
-        <Modal.Heading className="type-h4 text-ink">{checking ? "Is this right?" : "Adjust stock"}</Modal.Heading>
+        <Modal.Heading className="type-large font-bold text-ink">{checking ? "Is this right?" : "Adjust stock"}</Modal.Heading>
         <p className="mt-1 text-sm text-muted">{checking ? "It goes into the stock history, and history cannot be erased." : "The old number stays in the history."}</p>
       </div>
 

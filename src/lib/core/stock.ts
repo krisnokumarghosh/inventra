@@ -3,6 +3,8 @@ import type { ProductUnit } from "@/generated/prisma/enums";
 import type { ApiMember } from "@/lib/core/member";
 import { pageOf } from "@/lib/list";
 import { prisma } from "@/lib/prisma";
+import { receiptCode } from "@/lib/receiving";
+import { transferCode } from "@/lib/transfer";
 import { EXPIRY_WARNING_DAYS, todayIn, type OpeningInput, type Quantities, type StockCounts, type StockDetails, type StockLevel, type StockList } from "@/lib/stock";
 
 const { sql, empty } = Prisma;
@@ -108,7 +110,7 @@ export async function getStockDetails({ organizationId, timezone }: ApiMember, i
       where: { organizationId, productId: id },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 50,
-      include: { warehouse: { select: { name: true } }, user: { select: { name: true } }, adjustment: { select: { kind: true, reason: true, note: true } } },
+      include: { warehouse: { select: { name: true } }, user: { select: { name: true } }, receipt: { select: { number: true } }, transfer: { select: { number: true } }, adjustment: { select: { kind: true, reason: true, note: true } } },
     }),
   ]);
 
@@ -143,10 +145,12 @@ export async function getStockDetails({ organizationId, timezone }: ApiMember, i
       expiring,
       quantities: text(amounts),
     })),
-    movements: movements.map(({ id, type, condition, adjustment, batchNumber, quantity, balance, createdAt, warehouse, user }) => ({
+    movements: movements.map(({ id, type, condition, receipt, transfer, adjustment, batchNumber, quantity, balance, createdAt, warehouse, user }) => ({
       id,
       type,
       condition,
+      delivery: receipt && receiptCode(receipt.number),
+      transfer: transfer && transferCode(transfer.number),
       adjustment,
       batchNumber,
       quantity: quantity.toString(),

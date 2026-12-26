@@ -12,14 +12,16 @@ type StatusDialogProps = {
   icon: LucideIcon;
   /** Text of the button, and the first word of the question. */
   label: string;
+  /** Text of the button that changes nothing. */
+  back?: string;
   name: string;
   text: string;
   done: string;
   onConfirm: () => Promise<{ success: true } | { success: false; message: string }>;
 };
 
-/** Asks before something is archived or restored. */
-export default function StatusDialog({ isOpen, onClose, icon: Icon, label, name, text, done, onConfirm }: StatusDialogProps) {
+/** Asks before something's status is changed. */
+export default function StatusDialog({ isOpen, onClose, icon: Icon, label, back = "Cancel", name, text, done, onConfirm }: StatusDialogProps) {
   const [pending, setPending] = useState(false);
 
   async function confirm() {
@@ -43,13 +45,13 @@ export default function StatusDialog({ isOpen, onClose, icon: Icon, label, name,
           <span aria-hidden="true" className="mx-auto grid size-11 place-items-center rounded-xl bg-yellow">
             <Icon className="size-5" />
           </span>
-          <AlertDialog.Heading className="type-h4 mt-4 text-ink">
+          <AlertDialog.Heading className="type-large mt-4 font-bold text-ink">
             {label} {name}?
           </AlertDialog.Heading>
           <p className="mt-2 text-sm text-balance text-muted">{text}</p>
           <div className="mt-5 flex gap-2">
             <Button isDisabled={pending} onPress={onClose} className={`${compactButtonClass.plain} flex-1`}>
-              Cancel
+              {back}
             </Button>
             <Button isPending={pending} onPress={confirm} className={`${compactButtonClass.main} flex-1`}>
               {pending ? "Saving…" : label}

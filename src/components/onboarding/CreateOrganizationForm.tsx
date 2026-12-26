@@ -204,7 +204,7 @@ export default function CreateOrganizationForm({ defaultEmail, timezones }: Crea
               {step === 1 && (
                 <>
                   <Field name="email" label="Business email" hint="This is your own email. Use your business email if you have one." error={errors.email}>
-                    <input {...control("email")} type="email" autoComplete="email" className={controlClass} />
+                    <input {...control("email")} type="email" autoComplete="email" maxLength={254} className={controlClass} />
                   </Field>
 
                   <div className="grid gap-x-3 gap-y-8 md:grid-cols-2">

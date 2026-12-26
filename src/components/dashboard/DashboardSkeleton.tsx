@@ -75,29 +75,17 @@ function RowsSkeleton({ rows }: { rows: number }) {
 function HomeSkeleton() {
   return (
     <>
-      <HeaderSkeleton />
-      <div className="mt-6 grid grid-cols-3 gap-4 max-sm:gap-2">
-        {times(3).map((i) => (
-          <Bone key={i} className="h-26 rounded-2xl" />
+      <div className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1 max-sm:gap-3">
+        {times(4).map((i) => (
+          <Bone key={i} className="h-38 rounded-xl" />
         ))}
       </div>
-      <div className="mt-9 grid grid-cols-[1fr_20rem] items-start gap-12 max-lg:grid-cols-1 max-lg:gap-9">
-        <div>
-          <Bone className="mb-3 h-6 w-36" />
-          <RowsSkeleton rows={5} />
-        </div>
-        <div>
-          <Bone className="mb-3 h-6 w-36" />
-          <div className="divide-y divide-line border-t border-line">
-            {times(4).map((i) => (
-              <div key={i} className="flex justify-between py-3.5">
-                <Bone className="h-4 w-20" />
-                <Bone className="h-4 w-28" />
-              </div>
-            ))}
-          </div>
-        </div>
+      <Bone className="mt-4 h-90 rounded-xl" />
+      <div className="my-4 flex justify-between gap-3">
+        <Bone className="h-10 w-96 max-w-3/5" />
+        <Bone className="h-10 w-30 rounded-full" />
       </div>
+      <RowsSkeleton rows={6} />
     </>
   );
 }

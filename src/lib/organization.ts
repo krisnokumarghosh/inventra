@@ -1,4 +1,4 @@
-import type { BusinessType } from "@/generated/prisma/enums";
+import type { BusinessType, Plan } from "@/generated/prisma/enums";
 import { emailError } from "./validation";
 
 export const BUSINESS_TYPES: { value: BusinessType; label: string; hint: string }[] = [
@@ -22,6 +22,8 @@ export const CURRENCIES = [
 ];
 
 /** Same values as the colour tokens in globals.css. Stored as hex, because a custom colour has no token. */
+export const PLAN_LABELS: Record<Plan, string> = { STARTER: "Starter", GROWTH: "Growth", SCALE: "Scale" };
+
 export const BRAND_COLORS = [
   { value: "#005a46", label: "Green" },
   { value: "#97c21e", label: "Lime" },

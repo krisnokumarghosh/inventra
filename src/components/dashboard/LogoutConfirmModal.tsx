@@ -22,7 +22,7 @@ export default function LogoutConfirmModal({
           <span aria-hidden="true" className="mx-auto grid size-12 place-items-center rounded-xl bg-yellow">
             <LogOut className="size-5" />
           </span>
-          <AlertDialog.Heading className="type-h4 mt-4 text-ink">Log out of Inventra?</AlertDialog.Heading>
+          <AlertDialog.Heading className="type-large mt-4 font-bold text-ink">Log out of Inventra?</AlertDialog.Heading>
           <p className="mt-2 text-base text-balance text-muted">You will need your email and password to log in again.</p>
           <div className="mt-6 flex gap-2.5 max-sm:flex-col-reverse">
             <Button isDisabled={pending} onPress={() => onOpenChange(false)} className={`${BUTTON} bg-mist text-ink hover:bg-line data-[hovered=true]:bg-line max-sm:w-full max-sm:flex-none`}>

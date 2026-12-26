@@ -5,7 +5,7 @@ import { Button, Modal } from "@heroui/react";
 import Field, { messageId } from "@/components/ui/Field";
 import { saveSupplier } from "@/lib/actions/supplier";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
-import { supplierErrors, type Supplier, type SupplierErrors, type SupplierInput } from "@/lib/supplier";
+import { supplierErrors, typingError, type Supplier, type SupplierErrors, type SupplierInput } from "@/lib/supplier";
 import { successToast } from "@/lib/toasts";
 
 /** Top to bottom, so the first problem gets the focus. */
@@ -75,9 +75,13 @@ function SupplierForm({ supplier, onClose }: SupplierFormProps) {
     name: field,
     value: values[field],
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setValues({ ...values, [field]: event.target.value });
-      setErrors({ ...errors, [field]: undefined });
+      const { value } = event.target;
+      const problem = typingError(field, value);
+      // Text that does not belong, such as a letter in a number, is not taken over. The message says why.
+      if (!problem) setValues({ ...values, [field]: value });
+      setErrors({ ...errors, [field]: problem });
     },
+    required: field !== "note",
     // These are the supplier's details, so the browser should not fill in the user's own.
     autoComplete: "off",
     "aria-invalid": Boolean(errors[field]),
@@ -88,8 +92,8 @@ function SupplierForm({ supplier, onClose }: SupplierFormProps) {
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="px-6 pt-5 pb-1 max-md:px-4">
-        <Modal.Heading className="type-h4 text-ink">{supplier ? "Edit supplier" : "Add a supplier"}</Modal.Heading>
-        <p className="mt-1 text-sm text-muted">Only the name is required.</p>
+        <Modal.Heading className="type-large font-bold text-ink">{supplier ? "Edit supplier" : "Add a supplier"}</Modal.Heading>
+        <p className="mt-1 text-sm text-muted">Fill in everything except the note.</p>
       </div>
 
       <div className="grid min-h-0 flex-1 scrollbar-thin grid-cols-2 gap-x-3 gap-y-5 overflow-y-auto px-6 py-5 max-sm:grid-cols-1 max-md:px-4">
@@ -100,7 +104,7 @@ function SupplierForm({ supplier, onClose }: SupplierFormProps) {
           <input {...control("contactName")} type="text" maxLength={100} placeholder="Who you talk to" />
         </Field>
         <Field compact name="phone" label="Phone" error={errors.phone}>
-          <input {...control("phone")} type="tel" maxLength={25} placeholder="+880 1712 345678" />
+          <input {...control("phone")} type="tel" placeholder="+880 1712 345678" />
         </Field>
         <Field compact name="email" label="Email" error={errors.email}>
           <input {...control("email")} type="email" maxLength={254} placeholder="sales@example.com" />
@@ -111,13 +115,13 @@ function SupplierForm({ supplier, onClose }: SupplierFormProps) {
           </Field>
         </div>
         <Field compact name="deliveryDays" label="Delivery time (days)" hint="From order to delivery." error={errors.deliveryDays}>
-          <input {...control("deliveryDays")} type="text" inputMode="numeric" maxLength={3} placeholder="e.g. 7" />
+          <input {...control("deliveryDays")} type="text" inputMode="numeric" placeholder="e.g. 7" />
         </Field>
         <Field compact name="paymentDays" label="Time to pay (days)" hint="0 means at delivery." error={errors.paymentDays}>
-          <input {...control("paymentDays")} type="text" inputMode="numeric" maxLength={3} placeholder="e.g. 30" />
+          <input {...control("paymentDays")} type="text" inputMode="numeric" placeholder="e.g. 30" />
         </Field>
         <div className="col-span-full">
-          <Field compact name="note" label="Note" error={errors.note}>
+          <Field compact name="note" label="Note (optional)" error={errors.note}>
             <textarea {...control("note")} rows={2} maxLength={500} placeholder="Anything your team should know" className={`${compactControlClass} h-auto py-2`} />
           </Field>
         </div>

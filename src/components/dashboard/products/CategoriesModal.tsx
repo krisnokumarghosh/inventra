@@ -50,7 +50,7 @@ function CategoryManager({ categories, onClose }: { categories: Category[]; onCl
   return (
     <>
       <div className="px-6 pt-5 pb-1 max-md:px-4">
-        <Modal.Heading className="type-h4 text-ink">Categories</Modal.Heading>
+        <Modal.Heading className="type-large font-bold text-ink">Categories</Modal.Heading>
       </div>
 
       <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-6 py-5 max-md:px-4">
