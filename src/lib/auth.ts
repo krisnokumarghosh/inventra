@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
+import { sendEmail } from "./core/email";
 import { prisma } from "./prisma";
 import { nameError, phoneError } from "./validation";
 
@@ -15,7 +16,22 @@ function assertValidProfile(data: Record<string, unknown>) {
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
-  emailAndPassword: { enabled: true },
+  emailAndPassword: { enabled: true, requireEmailVerification: true },
+  emailVerification: {
+    sendOnSignUp: true,
+    // Someone who lost the first email gets a new link by trying to log in.
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => {
+      // The name is left out on purpose: anyone can sign up with someone else's address, and must not get to write to them.
+      try {
+        await sendEmail(user.email, "Verify your email for Inventra", `Open this link to verify your email address. It works for one hour.\n\n${url}\n\nIf you did not create an Inventra account, ignore this email.`);
+      } catch (error) {
+        console.error("Could not send the verification email", error);
+      }
+    },
+  },
   user: {
     additionalFields: {
       phone: { type: "string", required: false },

@@ -61,6 +61,7 @@ export async function POST(_request: Request, { params }: RouteContext<"/api/inv
         update: { role: invitation.role, status: "ACTIVE" },
       });
       await db.invitation.delete({ where: { id: invitation.id } });
+      await db.joinRequest.deleteMany({ where: { userId: user.id } });
       await db.auditLog.create({
         data: { organizationId, userId: user.id, action: "member.join", entity: "member", entityId: invitation.id, summary: `${user.name} joined as ${ROLE_LABELS[invitation.role]}` },
       });

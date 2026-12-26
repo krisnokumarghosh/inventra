@@ -4,7 +4,7 @@ import { canEditProducts } from "@/lib/product";
 import { prisma } from "@/lib/prisma";
 import { getMembership, getUserSession } from "./session";
 
-type AuditEntry = { action: string; entity: "product" | "category" | "warehouse" | "stock" | "supplier" | "purchaseOrder" | "transfer" | "salesOrder" | "member"; entityId?: string; summary: string; success?: boolean };
+type AuditEntry = { action: string; entity: "product" | "category" | "warehouse" | "stock" | "supplier" | "purchaseOrder" | "transfer" | "salesOrder" | "member" | "organization" | "purchaseRequest" | "quotation" | "payment" | "report"; entityId?: string; summary: string; success?: boolean };
 
 /** Who is calling the API, and for which organization. Null when signed out or without an organization. */
 export async function getApiMember() {

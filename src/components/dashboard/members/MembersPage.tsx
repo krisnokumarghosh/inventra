@@ -2,7 +2,7 @@ import { Users } from "lucide-react";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
-import { InvitationActions, InviteButton, MemberRowActions } from "@/components/dashboard/members/MemberActions";
+import { InvitationActions, InviteButton, JoinRequestActions, MemberRowActions } from "@/components/dashboard/members/MemberActions";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
@@ -20,7 +20,7 @@ const STATUSES = [
 export default async function MembersPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
   const { organization } = await requireRole(role);
   const filter = readFilter(MEMBER_FILTER, searchParams);
-  const { members, invitations, used, limit, total, page, pages } = await serverFetch<MemberList>(`/api/members${listQuery(filter)}`);
+  const { members, invitations, requests, used, limit, total, page, pages } = await serverFetch<MemberList>(`/api/members${listQuery(filter)}`);
 
   const base = dashboardPath(role, "members");
   const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: organization.timezone });
@@ -31,6 +31,25 @@ export default async function MembersPage({ role, searchParams }: { role: Member
       <DashboardPageHeader title="Members" description={limit ? `${used} of ${limit} users on your plan.` : "Your team and their roles."}>
         <InviteButton actor={role} />
       </DashboardPageHeader>
+
+      {requests.length > 0 && (
+        <section className="mt-6 text-sm">
+          <h2 className="font-bold">Asking to join ({requests.length})</h2>
+          <ul className="mt-2 divide-y divide-line border-y border-line">
+            {requests.map((request) => (
+              <li key={request.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                <div className="min-w-0">
+                  <p className="font-bold wrap-anywhere">{request.name}</p>
+                  <p className="break-all text-muted">
+                    {request.email} · wants to be {ROLE_LABELS[request.role]} · {day.format(new Date(request.askedAt))}
+                  </p>
+                </div>
+                {request.canManage ? <JoinRequestActions id={request.id} name={request.name} role={request.role} /> : <p className="text-muted">Only the owner can decide</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {invitations.length > 0 && (
         <section className="mt-6 text-sm">

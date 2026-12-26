@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { Button, Modal } from "@heroui/react";
-import { Ban, Link2, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Ban, Check, Link2, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import StatusDialog from "@/components/dashboard/list/StatusDialog";
 import InviteLink from "@/components/dashboard/members/InviteLink";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
-import { changeInvitation, changeMember, inviteMember } from "@/lib/actions/member";
+import { changeInvitation, changeMember, decideJoinRequest, inviteMember } from "@/lib/actions/member";
 import { ROLE_LABELS } from "@/lib/dashboard-menu";
 import { inviteErrors, rolesFor, type MemberList } from "@/lib/member";
 import type { MemberRole } from "@/generated/prisma/enums";
@@ -208,6 +208,32 @@ function RoleForm({ actor, member, onClose }: { actor: MemberRole; member: Membe
           {pending ? "Saving…" : "Change role"}
         </Button>
       </div>
+    </div>
+  );
+}
+
+export function JoinRequestActions({ id, name, role }: { id: string; name: string; role: MemberRole }) {
+  const [asking, setAsking] = useState<"approve" | "reject" | null>(null);
+  const approve = asking === "approve";
+
+  return (
+    <div className="flex gap-2">
+      <Button onPress={() => setAsking("approve")} className={compactButtonClass.main}>
+        <Check aria-hidden="true" className="size-4" /> Approve
+      </Button>
+      <Button onPress={() => setAsking("reject")} className={compactButtonClass.outline}>
+        <X aria-hidden="true" className="size-4" /> Reject
+      </Button>
+      <StatusDialog
+        isOpen={asking !== null}
+        onClose={() => setAsking(null)}
+        icon={approve ? Check : X}
+        label={approve ? "Approve" : "Reject"}
+        name={name}
+        text={approve ? `They join as ${ROLE_LABELS[role]} and get an email saying so.` : "They are not added. They can ask again."}
+        done={approve ? `${name} is now a member.` : "The request was rejected."}
+        onConfirm={() => decideJoinRequest(id, approve ? "approve" : "reject")}
+      />
     </div>
   );
 }

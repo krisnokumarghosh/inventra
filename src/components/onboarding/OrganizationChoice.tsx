@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import JoinOrganization from "@/components/onboarding/JoinOrganization";
 import { PillContent, pillClass } from "@/components/ui/Pill";
+import type { MyJoinRequest } from "@/lib/member";
 
 const OPTIONS = [
   {
@@ -17,15 +19,15 @@ const OPTIONS = [
     key: "join",
     title: "Join organization",
     description: "For team members whose business already uses Inventra.",
-    points: ["Ask your admin for an invitation link", "Open it while signed in with the invited email", "Start with the role you are given"],
+    points: ["Ask your admin for the organization ID", "Choose your role and send a request", "Start once an admin approves it"],
     tone: "bg-sand",
     pill: "white",
   },
 ] as const;
 
-/** The two ways into a workspace. Joining happens through the link an admin sends. */
-export default function OrganizationChoice() {
-  const [joinChosen, setJoinChosen] = useState(false);
+/** The two ways into a workspace. Joining waits for an admin to approve. */
+export default function OrganizationChoice({ request }: { request: MyJoinRequest }) {
+  const [joinChosen, setJoinChosen] = useState(Boolean(request));
   const router = useRouter();
 
   return (
@@ -54,9 +56,7 @@ export default function OrganizationChoice() {
         ))}
       </div>
 
-      <p role="status" className="rounded-2xl bg-green-50 px-8 not-empty:mt-4 not-empty:py-5 max-md:px-5">
-        {joinChosen && "Open the invitation link your admin sent you. No link yet? Ask them to invite this account’s email."}
-      </p>
+      {joinChosen && <JoinOrganization request={request} />}
     </>
   );
 }
