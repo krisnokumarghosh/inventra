@@ -10,6 +10,7 @@ import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { formatMoney, unitOf } from "@/lib/product";
+import { canEditPurchaseOrders } from "@/lib/purchase-order";
 import { REORDER_FILTER, type ReorderList } from "@/lib/reorder";
 import { formatQuantity } from "@/lib/stock";
 
@@ -22,6 +23,8 @@ export default async function ReorderPage({ role, searchParams }: { role: Member
   const base = dashboardPath(role, "reorder");
   const products = dashboardPath(role, "products");
   const isFiltered = Boolean(filter.q);
+  const canOrder = canEditPurchaseOrders(role);
+  const orders = dashboardPath(role, "purchase-orders");
   const tiles = [
     { label: "Needs ordering", value: counts.due },
     { label: "Out of stock", value: counts.out },
@@ -92,7 +95,7 @@ export default async function ReorderPage({ role, searchParams }: { role: Member
                       <span className="whitespace-nowrap">
                         <span className="font-bold">{formatQuantity(item.onHand)}</span> <span className="text-muted">{unit}</span>
                       </span>
-                      {Number(item.inTransit) > 0 && <span className="block text-muted">{formatQuantity(item.inTransit)} on the way</span>}
+                      {Number(item.incoming) > 0 && <span className="block text-muted">{formatQuantity(item.incoming)} on the way</span>}
                     </td>
                     <td className={`${CELL} text-right whitespace-nowrap tabular-nums max-md:hidden`}>{formatQuantity(item.minStock)}</td>
                     <td className={`${CELL} text-right whitespace-nowrap tabular-nums max-md:hidden`}>
@@ -121,6 +124,11 @@ export default async function ReorderPage({ role, searchParams }: { role: Member
                             {formatMoney(item.supplier.price, currency)} / {unit}
                             {item.supplier.deliveryDays !== null && ` · ${item.supplier.deliveryDays} days`}
                           </span>
+                          {canOrder && (
+                            <Link href={`${orders}?new=${item.supplier.id}`} className="font-bold text-green underline">
+                              Order<span className="sr-only"> from {item.supplier.name}</span>
+                            </Link>
+                          )}
                         </>
                       )}
                     </td>

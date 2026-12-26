@@ -2,7 +2,8 @@ import type { ProductUnit } from "@/generated/prisma/enums";
 
 /**
  * The reorder rule, used by the API and the page:
- * - "On hand" is the stock that can be sold now (not expired) plus what suppliers have on the way (in transit).
+ * - "On hand" is the stock that can be sold now (not expired) plus what is on the way: stock in transit and placed purchase orders.
+ *   Draft and cancelled orders do not count.
  * - A product needs ordering when "on hand" is at or below its minimum stock.
  * - The suggested order is maximum stock - "on hand", never below 0. Without a maximum there is no suggestion.
  * The suggestion is calculated in the database with exact decimals, not in JavaScript floats.
@@ -20,8 +21,9 @@ export type ReorderItem = {
   minStock: string;
   maxStock: string | null;
   available: string;
-  inTransit: string;
-  /** Available plus in transit. */
+  /** In transit, plus on placed purchase orders. */
+  incoming: string;
+  /** Available plus incoming. */
   onHand: string;
   /** Quantity to order to reach the maximum. Null when no maximum is set. */
   suggested: string | null;
@@ -32,7 +34,7 @@ export type ReorderItem = {
 export type ReorderCounts = {
   /** Every product that needs ordering. */
   due: number;
-  /** Of those, the ones with nothing on hand. */
+  /** Of those, the ones with nothing that can be sold now. */
   out: number;
   /** Of those, the ones with no maximum set, so no suggestion. */
   noMaximum: number;

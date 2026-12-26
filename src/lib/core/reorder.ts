@@ -10,6 +10,43 @@ const { sql, empty } = Prisma;
 type ReorderRow = Omit<ReorderItem, "supplier">;
 
 /**
+ * Products at or below their minimum. Expired stock is not counted as available.
+ * "Incoming" is stock in transit plus what is on orders already placed, so nothing is ordered twice.
+ */
+const dueProducts = (organizationId: string, today: string) => sql`
+  SELECT p.id, p.name, p.sku, p.barcode, p.image, p.unit::text AS unit, p."minStock", p."maxStock",
+    COALESCE(t.available, 0) AS available,
+    COALESCE(t."inTransit", 0) + COALESCE(o.quantity, 0) AS incoming,
+    COALESCE(t.available, 0) + COALESCE(t."inTransit", 0) + COALESCE(o.quantity, 0) AS "onHand"
+  FROM product p
+  LEFT JOIN (
+    SELECT "productId",
+      SUM(available) FILTER (WHERE "expiryDate" IS NULL OR "expiryDate" >= ${today}::date) AS available,
+      SUM("inTransit") AS "inTransit"
+    FROM stock WHERE "organizationId" = ${organizationId} GROUP BY "productId"
+  ) t ON t."productId" = p.id
+  LEFT JOIN (
+    SELECT i."productId", SUM(i.quantity) AS quantity
+    FROM purchase_order_item i
+    JOIN purchase_order po ON po.id = i."purchaseOrderId" AND po."organizationId" = i."organizationId"
+    WHERE i."organizationId" = ${organizationId} AND po.status = 'ORDERED'
+    GROUP BY i."productId"
+  ) o ON o."productId" = p.id
+  WHERE p."organizationId" = ${organizationId} AND p.status = 'ACTIVE'
+    AND COALESCE(t.available, 0) + COALESCE(t."inTransit", 0) + COALESCE(o.quantity, 0) <= p."minStock"`;
+
+/** Null when no maximum is set, so there is nothing to suggest. */
+const suggestion = sql`CASE WHEN r."maxStock" IS NULL THEN NULL ELSE GREATEST(0, r."maxStock" - r."onHand") END`;
+
+/** How much to order of each product that is running low, by product id. */
+export async function suggestedQuantities({ organizationId, timezone }: ApiMember) {
+  const rows = await prisma.$queryRaw<{ id: string; suggested: string }[]>`
+    SELECT r.id, TRIM_SCALE(${suggestion})::text AS suggested
+    FROM (${dueProducts(organizationId, todayIn(timezone))}) r WHERE ${suggestion} > 0`;
+  return new Map(rows.map(({ id, suggested }) => [id, suggested]));
+}
+
+/**
  * The products that need ordering, for this organization only. Search, sort and pages are read from the address.
  * Every value that reaches the SQL is a bound parameter, and the sort column is picked from a fixed list.
  */
@@ -19,31 +56,16 @@ export async function listReorder({ organizationId, timezone }: ApiMember, param
   const bySuggestion = params.get("sort") === "suggested";
   const direction = params.get("dir") === "desc" ? sql`DESC` : sql`ASC`;
 
-  /** Products at or below their minimum. Expired stock is not counted as available; stock in transit is. */
-  const dueStock = sql`
-    SELECT p.id, p.name, p.sku, p.barcode, p.image, p.unit::text AS unit, p."minStock", p."maxStock",
-      COALESCE(t.available, 0) AS available, COALESCE(t."inTransit", 0) AS "inTransit",
-      COALESCE(t.available, 0) + COALESCE(t."inTransit", 0) AS "onHand"
-    FROM product p
-    LEFT JOIN (
-      SELECT "productId",
-        SUM(available) FILTER (WHERE "expiryDate" IS NULL OR "expiryDate" >= ${today}::date) AS available,
-        SUM("inTransit") AS "inTransit"
-      FROM stock WHERE "organizationId" = ${organizationId} GROUP BY "productId"
-    ) t ON t."productId" = p.id
-    WHERE p."organizationId" = ${organizationId} AND p.status = 'ACTIVE'
-      AND COALESCE(t.available, 0) + COALESCE(t."inTransit", 0) <= p."minStock"`;
+  const dueStock = dueProducts(organizationId, today);
 
   const from = sql`FROM (${dueStock}) r`;
   const wanted = sql`TRUE
     ${search ? sql`AND (POSITION(${search} IN LOWER(r.name)) > 0 OR POSITION(${search} IN LOWER(r.sku)) > 0 OR POSITION(${search} IN LOWER(COALESCE(r.barcode, ''))) > 0)` : empty}`;
-  /** Null when no maximum is set, so there is nothing to suggest. */
-  const suggestion = sql`CASE WHEN r."maxStock" IS NULL THEN NULL ELSE GREATEST(0, r."maxStock" - r."onHand") END`;
 
   const [{ total, due, out, noMaximum }] = await prisma.$queryRaw<{ total: number; due: number; out: number; noMaximum: number }[]>`
     SELECT COUNT(*) FILTER (WHERE ${wanted})::int AS total,
       COUNT(*)::int AS due,
-      COUNT(*) FILTER (WHERE r."onHand" = 0)::int AS out,
+      COUNT(*) FILTER (WHERE r.available = 0)::int AS out,
       COUNT(*) FILTER (WHERE r."maxStock" IS NULL)::int AS "noMaximum"
     ${from}`;
 
@@ -55,7 +77,7 @@ export async function listReorder({ organizationId, timezone }: ApiMember, param
       TRIM_SCALE(r."minStock")::text AS "minStock",
       TRIM_SCALE(r."maxStock")::text AS "maxStock",
       TRIM_SCALE(r.available)::text AS available,
-      TRIM_SCALE(r."inTransit")::text AS "inTransit",
+      TRIM_SCALE(r.incoming)::text AS incoming,
       TRIM_SCALE(r."onHand")::text AS "onHand",
       TRIM_SCALE(${suggestion})::text AS suggested
     ${from} WHERE ${wanted} ORDER BY ${order}, r.id LIMIT ${take} OFFSET ${skip}`;
