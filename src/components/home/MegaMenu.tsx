@@ -5,6 +5,7 @@ import { Link } from "@heroui/react";
 import { motion, useReducedMotion } from "motion/react";
 import { GetStartedLink, LoginLink } from "@/components/home/AccountLinks";
 import Socials from "@/components/home/Socials";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import { EASE_LD, EASE_OUT } from "@/lib/styles";
 
 const TABS = [
@@ -94,6 +95,7 @@ export default function MegaMenu({ onClose }: { onClose: () => void }) {
         </ul>
 
         <div className="flex flex-col items-start gap-8">
+          <ThemeToggle className="size-11.5 bg-white/10 hover:bg-white/20 data-[hovered=true]:bg-white/20 md:hidden" />
           <div>
             <p className="mb-4 text-base font-bold">Follow us:</p>
             <Socials />

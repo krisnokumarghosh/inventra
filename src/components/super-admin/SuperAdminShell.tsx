@@ -56,7 +56,7 @@ export default function SuperAdminShell({ user, children }: { user: { name: stri
             <p className="truncate text-sm leading-tight font-bold">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
           </div>
-          <ThemeToggle className="size-8 max-lg:size-11" />
+          <ThemeToggle className="size-8 bg-transparent hover:bg-current/10 data-[hovered=true]:bg-current/10 max-lg:size-11" />
           <SignOutButton iconOnly />
         </div>
       </aside>

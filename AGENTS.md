@@ -62,7 +62,7 @@ Import with the `@/` alias.
 - Change only what the task needs. Remove code and files your change makes unused.
 - Use HeroUI for links and buttons, and `next/image` for images.
 - Use the colour tokens and `type-display`, `type-h1` to `type-h4`, and `type-large` utilities from `globals.css` instead of new hex values or font sizes.
-- Root font size scales with the window, so size with rem-based Tailwind classes.
+- Root font size follows the window (14px to 16px on desktop), so size with rem-based Tailwind classes.
 - Write canonical Tailwind classes (`py-30`, not `py-[7.5rem]`).
 - Every animation needs a reduced-motion fallback. Keep keyboard focus visible and controls labelled.
 - Check layouts on mobile and desktop.

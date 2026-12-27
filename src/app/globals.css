@@ -197,7 +197,7 @@
 @media (min-width: 62rem) {
   :root {
     --type-display: 6rem;
-    --type-h1: 4.5rem;
+    --type-h1: 4rem;
     --type-h2: 4rem;
     --type-h3: 2.25rem;
     --type-h4: 1.5rem;
@@ -262,9 +262,9 @@
 
 @layer base {
   /*
-   * Fluid root size: 1rem equals 16px at the design width of each range
-   * (393 phone, 550 large phone, 1512 x 872 desktop), so the whole layout
-   * scales with the window.
+   * Fluid root size: 1rem equals 16px at the design width of the phone ranges
+   * (393 and 550). From desktop it follows the window between 14px and 16px,
+   * so text never grows past its design size on a large screen.
    */
   html {
     font-size: calc(100vw / 24.5625);
@@ -286,13 +286,7 @@
 
   @media (min-width: 62rem) {
     html {
-      font-size: min(calc(100vw / 94.5), calc(100vh / 54.5));
-    }
-  }
-
-  @media (min-width: 1513px) {
-    html {
-      font-size: calc(min(100vw, 1920px) / 94.5);
+      font-size: clamp(14px, min(calc(100vw / 94.5), calc(100vh / 54.5)), 16px);
     }
   }
 

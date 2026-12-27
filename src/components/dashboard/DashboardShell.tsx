@@ -63,7 +63,7 @@ export default function DashboardShell({ planLabel, children, ...props }: Sideba
             {item?.label ?? "Dashboard"}
           </p>
           <span className="ml-auto shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-bold">{planLabel} plan</span>
-          <ThemeToggle className="size-8 max-lg:size-11" />
+          <ThemeToggle className="size-8 bg-transparent hover:bg-current/10 data-[hovered=true]:bg-current/10 max-lg:size-11" />
         </header>
         <main id="content" className="flex min-w-0 flex-1 flex-col p-5 max-lg:p-4">
           {children}

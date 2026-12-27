@@ -68,13 +68,14 @@ export default function Navbar() {
                 <Link
                   key={label}
                   href={href}
-                  className="h-auto rounded-sm bg-linear-to-r from-current to-current bg-size-[0%_2px] bg-bottom-left bg-no-repeat pb-0.5 text-lg font-bold text-green uppercase no-underline transition-[background-size] duration-500 ease-ld hover:bg-size-[100%_2px] hover:text-green hover:no-underline"
+                  className="h-auto rounded-sm bg-linear-to-r from-current to-current bg-size-[0%_2px] bg-bottom-left bg-no-repeat pb-0.5 text-base font-bold text-green uppercase no-underline transition-[background-size] duration-500 ease-ld hover:bg-size-[100%_2px] hover:text-green hover:no-underline"
                 >
                   {label}
                 </Link>
               ))}
             </nav>
           )}
+          {!open && <ThemeToggle className="size-11.5 bg-mist text-ink hover:bg-line data-[hovered=true]:bg-line max-md:hidden" />}
           {loading ? (
             <span role="status" className="h-11.5 w-36 animate-pulse shape-pill bg-mist motion-reduce:animate-none max-md:hidden">
               <span className="sr-only">Checking your account</span>
@@ -83,18 +84,17 @@ export default function Navbar() {
             <Link
               href={session ? "/dashboard" : "/login"}
               onClick={() => setOpen(false)}
-              className="flex h-11.5 items-center shape-pill bg-mist px-6 text-lg font-bold text-ink no-underline transition-colors duration-300 hover:bg-line hover:text-ink hover:no-underline max-md:hidden"
+              className="flex h-11.5 items-center shape-pill bg-mist px-6 text-base font-bold text-ink no-underline transition-colors duration-300 hover:bg-line hover:text-ink hover:no-underline max-md:hidden"
             >
               {session ? "Dashboard" : "Log in"}
             </Link>
           )}
-          <ThemeToggle className="size-11.5" />
           <Button
             variant="ghost"
             aria-expanded={open}
             aria-controls="mega-menu"
             onPress={() => setOpen((value) => !value)}
-            className="group flex h-11.5 min-w-0 cursor-pointer items-center gap-4 shape-pill border-0 bg-yellow px-5 text-lg font-bold text-ink transition-colors duration-300 hover:bg-yellow hover:text-ink data-[hovered=true]:bg-yellow data-[hovered=true]:text-ink"
+            className="group flex h-11.5 min-w-0 cursor-pointer items-center gap-4 shape-pill border-0 bg-yellow px-5 text-base font-bold text-ink transition-colors duration-300 hover:bg-yellow hover:text-ink data-[hovered=true]:bg-yellow data-[hovered=true]:text-ink"
           >
             {open ? "Close" : "Menu"}
             <Dots open={open} />
