@@ -85,7 +85,7 @@ export default async function ReportsPage({ role, searchParams }: { role: Member
               key={value}
               href={base + listQuery({ type: value })}
               aria-current={value === kind ? "page" : undefined}
-              className={`inline-flex h-9 items-center rounded-lg px-3 text-sm font-bold transition-colors duration-300 ${value === kind ? "bg-yellow text-ink" : "border border-line hover:bg-mist"}`}
+              className={`inline-flex h-9 items-center rounded-lg px-3 text-sm font-bold transition-colors duration-300 ${value === kind ? "bg-yellow text-on-accent" : "border border-line bg-surface hover:bg-mist"}`}
             >
               {REPORT_LABELS[value]}
             </Link>
@@ -101,13 +101,13 @@ export default async function ReportsPage({ role, searchParams }: { role: Member
             <label htmlFor="from" className="block text-sm font-bold">
               From
             </label>
-            <input id="from" name="from" type="date" defaultValue={dates.from} min="2000-01-01" max="2099-12-31" required className="mt-1.5 h-10 rounded-lg border border-line bg-white px-3 text-sm" />
+            <input id="from" name="from" type="date" defaultValue={dates.from} min="2000-01-01" max="2099-12-31" required className="mt-1.5 h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink" />
           </div>
           <div>
             <label htmlFor="to" className="block text-sm font-bold">
               To
             </label>
-            <input id="to" name="to" type="date" defaultValue={dates.to} min="2000-01-01" max="2099-12-31" required className="mt-1.5 h-10 rounded-lg border border-line bg-white px-3 text-sm" />
+            <input id="to" name="to" type="date" defaultValue={dates.to} min="2000-01-01" max="2099-12-31" required className="mt-1.5 h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink" />
           </div>
           <button type="submit" className={compactButtonClass.main}>
             Show report

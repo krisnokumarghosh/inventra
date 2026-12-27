@@ -39,7 +39,7 @@ export default function Newsletter() {
           type="submit"
           variant="ghost"
           aria-label="Subscribe to the newsletter"
-          className="absolute top-1.5 right-1.5 grid h-10 w-12 min-w-0 cursor-pointer place-items-center shape-pill border-0 bg-green p-0 text-white transition-colors duration-300 hover:bg-ink hover:text-white data-[hovered=true]:bg-ink data-[hovered=true]:text-white"
+          className="absolute top-1.5 right-1.5 grid h-10 w-12 min-w-0 cursor-pointer place-items-center shape-pill border-0 bg-green p-0 text-white transition-colors duration-300 hover:bg-forest hover:text-white data-[hovered=true]:bg-forest data-[hovered=true]:text-white"
         >
           <ArrowRight aria-hidden="true" className="size-5" />
         </Button>

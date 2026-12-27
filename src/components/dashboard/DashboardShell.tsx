@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Button, Drawer } from "@heroui/react";
 import { PanelLeft, X } from "lucide-react";
 import SidebarContent, { type SidebarProps } from "@/components/dashboard/SidebarContent";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import Wordmark from "@/components/ui/Wordmark";
 import { findMenuItem, groupOf } from "@/lib/dashboard-menu";
 
@@ -27,8 +28,8 @@ export default function DashboardShell({ planLabel, children, ...props }: Sideba
   const item = findMenuItem(section);
 
   return (
-    <div className="flex min-h-svh flex-1 bg-green-50 text-base">
-      <a href="#content" className="sr-only z-50 rounded-xl bg-yellow px-4 py-2 text-base font-bold focus:not-sr-only focus:absolute focus:top-6 focus:left-6">
+    <div className="flex min-h-svh flex-1 bg-green-50 text-base transition-colors duration-300">
+      <a href="#content" className="sr-only z-50 rounded-xl bg-yellow px-4 py-2 text-base font-bold text-on-accent focus:not-sr-only focus:absolute focus:top-6 focus:left-6">
         Skip to content
       </a>
 
@@ -41,8 +42,8 @@ export default function DashboardShell({ planLabel, children, ...props }: Sideba
         </aside>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col bg-paper lg:m-2 lg:rounded-xl lg:border lg:border-line lg:shadow-xs">
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5 max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:h-14 max-lg:bg-paper max-lg:px-4">
+      <div className="flex min-w-0 flex-1 flex-col bg-paper transition-colors duration-300 lg:m-2 lg:rounded-xl lg:border lg:border-line lg:shadow-xs">
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-5 max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:h-14 max-lg:bg-paper/90 max-lg:px-4 max-lg:backdrop-blur-md">
           <Button
             isIconOnly
             aria-label={collapsed ? "Show menu" : "Hide menu"}
@@ -61,7 +62,13 @@ export default function DashboardShell({ planLabel, children, ...props }: Sideba
             {item && <span className="font-medium text-muted">{groupOf(section)} / </span>}
             {item?.label ?? "Dashboard"}
           </p>
-          <span className="ml-auto shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-bold">{planLabel} plan</span>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-bold shadow-2xs">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-green-text" />
+              {planLabel} plan
+            </span>
+            <ThemeToggle variant="compact" />
+          </div>
         </header>
         <main id="content" className="flex min-w-0 flex-1 flex-col p-5 max-lg:p-4">
           {children}

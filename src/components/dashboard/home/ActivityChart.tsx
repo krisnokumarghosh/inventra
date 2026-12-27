@@ -11,7 +11,7 @@ const RANGES = [
 ];
 
 const SERIES = [
-  { key: "in", label: "Stock in", color: "var(--color-green)" },
+  { key: "in", label: "Stock in", color: "var(--color-green-text)" },
   { key: "out", label: "Stock out", color: "var(--color-caramel)" },
 ] as const;
 
@@ -56,7 +56,7 @@ export default function ActivityChart({ today, activity }: Pick<Overview, "today
   }
 
   return (
-    <section aria-labelledby="activity-title" className="mt-4 rounded-xl border border-line p-5 shadow-xs max-md:p-4">
+    <section aria-labelledby="activity-title" className="mt-4 rounded-xl border border-line bg-surface p-5 shadow-xs transition-colors duration-300 max-md:p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="activity-title" className="font-bold">
@@ -80,7 +80,7 @@ export default function ActivityChart({ today, activity }: Pick<Overview, "today
               key={value}
               id={String(value)}
               aria-label={label}
-              className="h-8 min-w-0 cursor-pointer rounded-none border-l border-line bg-white px-3.5 text-sm font-bold text-ink first:border-l-0 hover:bg-green-50 data-[selected=true]:bg-green-100 max-md:h-10 max-md:flex-1"
+              className="h-8 min-w-0 cursor-pointer rounded-none border-l border-line bg-surface px-3.5 text-sm font-bold text-ink first:border-l-0 hover:bg-green-50 data-[selected=true]:bg-green-100 max-md:h-10 max-md:flex-1"
             >
               <span className="max-md:hidden">{label}</span>
               <span className="md:hidden">{short}</span>
@@ -140,13 +140,13 @@ export default function ActivityChart({ today, activity }: Pick<Overview, "today
                   <span
                     key={key}
                     aria-hidden="true"
-                    className="absolute size-2.5 -translate-1/2 rounded-full ring-2 ring-white"
+                    className="absolute size-2.5 -translate-1/2 rounded-full ring-2 ring-surface"
                     style={{ left: place(active), top: `${(1 - day[key] / top) * 100}%`, backgroundColor: color }}
                   />
                 ))}
                 <div
                   role="status"
-                  className={`pointer-events-none absolute top-0 z-10 rounded-lg border border-line bg-white px-3 py-2 text-sm whitespace-nowrap shadow-md ${active > last / 2 ? "-translate-x-full -ml-3" : "ml-3"}`}
+                  className={`pointer-events-none absolute top-0 z-10 rounded-lg border border-line bg-surface-raised px-3 py-2 text-sm whitespace-nowrap shadow-lg ${active > last / 2 ? "-translate-x-full -ml-3" : "ml-3"}`}
                   style={{ left: place(active) }}
                 >
                   <p className="text-muted">{dayText(day.date, { dateStyle: "medium" })}</p>

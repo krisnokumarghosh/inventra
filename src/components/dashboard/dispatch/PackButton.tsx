@@ -24,9 +24,9 @@ export default function PackButton({ order, base }: { order: ReadyOrder; base: s
       <Button onPress={() => setOpen(true)} aria-label={`Pick and pack ${code}`} className={compactButtonClass.outline}>
         <PackageOpen aria-hidden="true" className="size-4" /> Pick and pack
       </Button>
-      <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-ink/60">
+      <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-forest/65 backdrop-blur-[2px]">
         <Modal.Container placement="center" scroll="inside">
-          <Modal.Dialog className="w-full max-w-xl rounded-2xl! bg-paper p-0 font-medium text-ink">
+          <Modal.Dialog className="w-full max-w-xl rounded-2xl! border border-line bg-surface-raised p-0 font-medium text-ink shadow-xl">
             <PackForm order={order} base={base} onClose={() => setOpen(false)} />
           </Modal.Dialog>
         </Modal.Container>

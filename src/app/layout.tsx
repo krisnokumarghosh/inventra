@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import InventraToasts from "@/components/ui/InventraToasts";
 import { fontVariables } from "@/lib/fonts";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "Inventra — Inventory management, clearly",
@@ -11,11 +12,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${fontVariables} h-full antialiased`}>
+    /* The theme script sets .dark and data-theme before hydration to prevent a theme flash. */
+    <html lang="en" suppressHydrationWarning className={`${fontVariables} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       {/* Browser extensions (e.g. ColorZilla) add attributes to <body> before React loads. */}
       <body
         suppressHydrationWarning
-        className="flex min-h-full flex-col overflow-x-clip bg-paper font-sans text-lg font-medium text-ink"
+        className="flex min-h-full flex-col overflow-x-clip bg-paper font-sans text-lg font-medium text-ink transition-colors duration-300"
       >
         <InventraToasts />
         {children}

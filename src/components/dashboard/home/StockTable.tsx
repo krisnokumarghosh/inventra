@@ -11,7 +11,7 @@ export default function StockTable({ items, base, empty }: { items: StockItem[];
   if (items.length === 0) return <p className="rounded-xl border border-line px-4 py-10 text-center text-sm text-muted">{empty}</p>;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line">
+    <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-2xs">
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line bg-green-50">
           <tr>

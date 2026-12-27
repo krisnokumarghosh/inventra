@@ -61,8 +61,8 @@ export function ListFooter({ total, page, pages, noun, filter, base }: { total: 
 /** Shown instead of an empty list. The children can offer a way out. */
 export function EmptyList({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-      <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-yellow">
+    <div className="mt-4 flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface/50 p-8 text-center">
+      <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-yellow text-on-accent shadow-xs">
         <Icon className="size-5" />
       </span>
       <h2 className="mt-4 font-bold">{title}</h2>

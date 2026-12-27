@@ -84,5 +84,5 @@ export function textOnColor(hex: string) {
   });
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const inkLuminance = 0.0116;
-  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / (inkLuminance + 0.05) ? "text-white" : "text-ink";
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / (inkLuminance + 0.05) ? "text-white" : "text-on-accent";
 }

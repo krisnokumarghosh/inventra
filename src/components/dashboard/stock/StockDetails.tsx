@@ -59,7 +59,7 @@ export default async function StockDetails({ role, id }: { role: MemberRole; id:
 
       <dl className="mt-5 grid grid-cols-6 gap-3 max-lg:grid-cols-3 max-md:grid-cols-2 max-md:gap-2">
         {CONDITIONS.map(({ key, label }) => (
-          <div key={key} className={`flex flex-col-reverse justify-end rounded-2xl p-4 max-md:p-3 ${key === "available" ? "bg-yellow" : "bg-green-50"}`}>
+          <div key={key} className={`flex flex-col-reverse justify-end rounded-2xl p-4 max-md:p-3 ${key === "available" ? "bg-yellow text-on-accent" : "bg-green-50"}`}>
             <dt className={`mt-0.5 text-sm ${key === "available" ? "font-bold" : "text-muted"}`}>{label}</dt>
             <dd className="type-large font-semibold tabular-nums">
               {formatQuantity(totals[key])} <span className="text-sm font-medium">{unit}</span>

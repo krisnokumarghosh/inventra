@@ -60,7 +60,7 @@ export default function Modules() {
       <div className="relative mt-14 grid grid-cols-2 gap-4 max-md:mt-10 max-md:grid-cols-1">
         <Seal className="absolute top-0 left-1/2 z-1 -translate-x-1/2 -translate-y-1/2 max-md:hidden" />
         {MODULES.map((module) => (
-          <article key={module.name} className="group relative flex min-h-180 items-end overflow-hidden rounded-2xl bg-sand p-10 max-md:min-h-150 max-md:p-4">
+          <article key={module.name} className="group relative flex min-h-180 items-end overflow-hidden rounded-2xl bg-sand p-10 ring-1 ring-line/50 max-md:min-h-150 max-md:p-4">
             <Image
               src={module.image}
               alt={module.alt}
@@ -68,7 +68,7 @@ export default function Modules() {
               sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover transition-transform duration-1000 ease-ld group-hover:scale-105"
             />
-            <div className="relative w-full max-w-114 rounded-2xl bg-white p-6 max-md:p-5">
+            <div className="relative w-full max-w-114 rounded-2xl border border-line/70 bg-surface/95 p-6 shadow-lg backdrop-blur-md transition-colors duration-300 max-md:p-5">
               <h3 className={`text-[1.75rem] leading-none font-black tracking-tight uppercase ${module.nameClass}`}>{module.name}</h3>
               <p className="type-h4 mt-4">{module.title}</p>
               <p className="mt-3 text-base">{module.desc}</p>

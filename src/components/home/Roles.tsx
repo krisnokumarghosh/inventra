@@ -16,7 +16,7 @@ const ROLES = [
 export default function Roles() {
   return (
     <section id="roles" className="scroll-mt-20 px-10 max-md:px-4">
-      <div className="on-dark grid grid-cols-12 gap-x-4 gap-y-12 rounded-3xl bg-green p-16 text-white max-lg:p-10 max-md:p-5 max-md:py-10">
+      <div className="on-dark grid grid-cols-12 gap-x-4 gap-y-12 rounded-3xl bg-green p-16 text-white ring-1 ring-inset ring-white/10 max-lg:p-10 max-md:p-5 max-md:py-10">
         <div className="col-span-5 self-start max-lg:col-span-12 lg:sticky lg:top-28">
           <RevealText as="h2" text="The right access for *every role*" className="type-h2" />
           <ScrollText text="Everyone sees what they need to do their job, and nothing they should not." className="mt-5 max-w-md" />
@@ -30,7 +30,7 @@ export default function Roles() {
 
         <ol className="col-span-6 col-start-7 grid grid-cols-2 gap-4 max-lg:col-span-12 max-lg:col-start-1 max-md:grid-cols-1">
           {ROLES.map(({ role, does }, i) => (
-            <li key={role} className="flex min-h-68 flex-col justify-between gap-8 rounded-xl bg-white/20 p-6 max-md:min-h-0 max-md:p-5">
+            <li key={role} className="flex min-h-68 flex-col justify-between gap-8 rounded-xl border border-white/12 bg-white/14 p-6 backdrop-blur-xs transition-colors duration-300 hover:bg-white/22 max-md:min-h-0 max-md:p-5">
               <span aria-hidden="true" className="type-h3 self-end">
                 0{i + 1}
               </span>

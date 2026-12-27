@@ -3,21 +3,22 @@ import RevealText from "@/components/home/RevealText";
 import ScrollText from "@/components/home/ScrollText";
 import PillLink, { type PillTone } from "@/components/ui/Pill";
 
-const PLANS: { title: string; tags: string[]; desc: string; link: string; tone: string; pill: PillTone }[] = [
+const PLANS: { title: string; badge?: string; tags: string[]; desc: string; link: string; tone: string; pill: PillTone }[] = [
   {
     title: "Starter",
     tags: ["1 warehouse", "Up to 10 users", "Core modules"],
     desc: "For single-warehouse teams bringing stock, purchasing, and sales into one reliable system for the first time.",
     link: "See what's included",
-    tone: "bg-sand",
+    tone: "bg-sand text-ink border border-line/60 shadow-xs",
     pill: "dark",
   },
   {
     title: "Growth",
+    badge: "Most popular",
     tags: ["Up to 5 warehouses", "Custom roles", "Intelligence"],
     desc: "For growing distributors that need transfers, cycle counting, reorder automation, and deeper financial reporting.",
     link: "See what's included",
-    tone: "bg-yellow",
+    tone: "bg-yellow text-on-accent shadow-md",
     pill: "white",
   },
   {
@@ -25,7 +26,7 @@ const PLANS: { title: string; tags: string[]; desc: string; link: string; tone: 
     tags: ["Unlimited warehouses", "Approvals & audit", "Priority support"],
     desc: "For multi-warehouse operations running complex supplier, fulfillment, and valuation workflows across teams.",
     link: "Talk to sales",
-    tone: "on-dark bg-green text-white",
+    tone: "on-dark bg-green text-white shadow-md ring-1 ring-inset ring-white/10",
     pill: "yellow",
   },
 ];
@@ -43,8 +44,15 @@ export default function Plans() {
 
       <div className="mt-14 grid grid-cols-3 gap-4 max-lg:grid-cols-1 max-md:mt-10">
         {PLANS.map((plan) => (
-          <article key={plan.title} className={`flex flex-col rounded-2xl p-8 max-md:p-6 ${plan.tone}`}>
-            <h3 className="type-h2">{plan.title}</h3>
+          <article key={plan.title} className={`flex flex-col rounded-2xl p-8 transition-[transform,box-shadow] duration-300 ease-ld hover:-translate-y-1 hover:shadow-lg max-md:p-6 ${plan.tone}`}>
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="type-h2">{plan.title}</h3>
+              {plan.badge && (
+                <span className="shrink-0 shape-pill bg-forest px-3.5 py-1.5 text-sm leading-none font-bold text-white">
+                  {plan.badge}
+                </span>
+              )}
+            </div>
             <p className="mt-5">{plan.desc}</p>
             <ul className="mt-12 mb-10 flex flex-col gap-3">
               {plan.tags.map((tag) => (

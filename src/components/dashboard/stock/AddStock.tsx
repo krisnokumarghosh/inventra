@@ -20,9 +20,9 @@ export default function AddStock({ options, productId, warehousesPath }: AddStoc
       <Button onPress={() => setOpen(true)} className={compactButtonClass.main}>
         <Plus aria-hidden="true" className="size-4" /> Add opening stock
       </Button>
-      <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-ink/60">
+      <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-forest/65 backdrop-blur-[2px]">
         <Modal.Container placement="center" scroll="inside">
-          <Modal.Dialog className="w-full max-w-md rounded-2xl! bg-paper p-0 font-medium text-ink">
+          <Modal.Dialog className="w-full max-w-md rounded-2xl! border border-line bg-surface-raised p-0 font-medium text-ink shadow-xl">
             {missing ? (
               <div className="p-6">
                 <Modal.Heading className="type-large font-bold text-ink">Add a {missing} first</Modal.Heading>

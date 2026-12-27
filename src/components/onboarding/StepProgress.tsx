@@ -13,7 +13,7 @@ export default function StepProgress({ steps, current }: { steps: string[]; curr
               <span
                 aria-hidden="true"
                 className={`grid h-9 w-11 shrink-0 place-items-center shape-pill text-base font-bold transition-colors duration-500 ${
-                  done ? "bg-green text-white" : active ? "bg-yellow text-ink" : "bg-mist text-muted"
+                  done ? "bg-green text-white" : active ? "bg-yellow text-on-accent" : "bg-mist text-muted"
                 }`}
               >
                 {done ? <Check strokeWidth={3} className="size-4" /> : i + 1}

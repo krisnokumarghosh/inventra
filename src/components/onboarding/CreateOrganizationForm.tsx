@@ -173,7 +173,7 @@ export default function CreateOrganizationForm({ defaultEmail, timezones }: Crea
                         return (
                           <label
                             key={type.value}
-                            className={`relative flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors duration-300 max-md:flex-col hover:border-green has-checked:border-yellow has-checked:bg-yellow has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink ${
+                            className={`relative flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors duration-300 max-md:flex-col hover:border-green has-checked:border-yellow has-checked:bg-yellow has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink ${
                               errors.businessType ? "border-danger" : "border-line"
                             }`}
                           >

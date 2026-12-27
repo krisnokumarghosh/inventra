@@ -90,9 +90,9 @@ export default function Workflow() {
       >
         {STEPS.map((step, i) => (
           <li key={step.title} className="w-90 shrink-0 snap-start max-md:w-72">
-            <div className="relative aspect-3/4 overflow-hidden rounded-2xl bg-sand">
+            <div className="relative aspect-3/4 overflow-hidden rounded-2xl bg-sand ring-1 ring-line/50">
               <Image src={step.image} alt={step.alt} fill sizes="23rem" className="object-cover" />
-              <span className="absolute top-4 left-4 shape-pill bg-white px-4 py-2 text-base leading-none font-bold">{step.result}</span>
+              <span className="absolute top-4 left-4 shape-pill border border-line/60 bg-surface/92 px-4 py-2 text-base leading-none font-bold text-ink shadow-sm backdrop-blur-sm">{step.result}</span>
             </div>
             <h3 className="type-h4 mt-5">
               <span className="text-green">0{i + 1}</span> {step.title}

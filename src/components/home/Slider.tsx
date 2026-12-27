@@ -53,7 +53,7 @@ export function SlideImage({
 }
 
 const arrowClass =
-  "grid h-11 w-13 min-w-0 cursor-pointer place-items-center shape-pill border-0 bg-ink p-0 text-white transition-[background-color,opacity] duration-300 hover:bg-green data-[hovered=true]:bg-green data-[disabled=true]:opacity-40";
+  "grid h-11 w-13 min-w-0 cursor-pointer place-items-center shape-pill border-0 bg-forest p-0 text-white ring-1 ring-inset ring-white/10 transition-[background-color,opacity] duration-300 hover:bg-green data-[hovered=true]:bg-green data-[disabled=true]:opacity-40";
 
 export function SliderControls({
   label,

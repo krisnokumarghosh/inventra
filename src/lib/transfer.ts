@@ -15,7 +15,7 @@ export const MAX_TRANSFER_LINES = 100;
 export const TRANSFER_STATUS: Record<TransferStatus, { label: string; className: string }> = {
   REQUESTED: { label: "Requested", className: "bg-mist text-ink" },
   APPROVED: { label: "Approved", className: "bg-yellow-100 text-ink" },
-  IN_TRANSIT: { label: "In transit", className: "bg-yellow text-ink" },
+  IN_TRANSIT: { label: "In transit", className: "bg-yellow text-on-accent" },
   PARTIALLY_RECEIVED: { label: "Partly received", className: "bg-lime-100 text-lime-700" },
   RECEIVED: { label: "Received", className: "bg-green-100 text-green" },
   REJECTED: { label: "Rejected", className: "bg-danger-100 text-danger" },

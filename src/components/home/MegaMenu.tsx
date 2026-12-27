@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Link } from "@heroui/react";
 import { motion, useReducedMotion } from "motion/react";
-import { GetStartedLink, LoginLink } from "@/components/home/AccountLinks";
+import { GetStartedLink, LoginLink, useAccount } from "@/components/home/AccountLinks";
+import SignOutButton from "@/components/authentication/SignOutButton";
 import Socials from "@/components/home/Socials";
 import { EASE_LD, EASE_OUT } from "@/lib/styles";
 
@@ -46,6 +47,7 @@ const TABS = [
 export default function MegaMenu({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState(0);
   const reduced = useReducedMotion();
+  const { session, loading } = useAccount();
   const tab = TABS[active];
 
   return (
@@ -56,7 +58,7 @@ export default function MegaMenu({ onClose }: { onClose: () => void }) {
       animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
       exit={{ clipPath: "inset(0% 0% 100% 0%)" }}
       transition={{ duration: reduced ? 0 : 0.7, ease: EASE_LD }}
-      className="on-dark fixed inset-0 z-95 flex flex-col overflow-y-auto bg-ink px-10 pt-28 pb-12 text-white max-md:px-4 max-md:pb-8"
+      className="on-dark fixed inset-0 z-95 flex flex-col overflow-y-auto bg-forest px-10 pt-28 pb-12 text-white max-md:px-4 max-md:pb-8"
     >
       <nav aria-label="Main" className="mt-auto grid grid-cols-[1.2fr_1fr_auto] items-end gap-x-12 gap-y-10 max-lg:grid-cols-1">
         <ul className="flex flex-col items-start gap-1">
@@ -101,6 +103,7 @@ export default function MegaMenu({ onClose }: { onClose: () => void }) {
           <div className="flex flex-col items-start gap-3 max-lg:flex-row max-lg:flex-wrap">
             <GetStartedLink tone="white" onClick={onClose} />
             <LoginLink tone="yellow" onClick={onClose} />
+            {!loading && session && <SignOutButton />}
           </div>
         </div>
       </nav>

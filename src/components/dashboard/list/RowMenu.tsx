@@ -15,7 +15,7 @@ export default function RowMenu({ name, items, onAction }: RowMenuProps) {
       >
         <Ellipsis aria-hidden="true" className="size-4.5" />
       </Dropdown.Trigger>
-      <Dropdown.Popover placement="bottom end" className="min-w-36 rounded-xl border border-line bg-white">
+      <Dropdown.Popover placement="bottom end" className="min-w-36 rounded-xl border border-line bg-surface-raised shadow-lg">
         <Dropdown.Menu aria-label={`Actions for ${name}`} onAction={(key) => onAction(String(key))} className="p-1.5">
           {items.map(({ id, label, icon: Icon }) => (
             <Dropdown.Item

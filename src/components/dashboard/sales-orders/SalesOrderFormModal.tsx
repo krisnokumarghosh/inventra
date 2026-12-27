@@ -20,9 +20,9 @@ type FormProps = { currency: string; today: string; base: string; order?: SalesO
 
 export default function SalesOrderFormModal({ isOpen, ...props }: FormProps & { isOpen: boolean }) {
   return (
-    <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && props.onClose()} isDismissable={false} className="bg-ink/60">
+    <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && props.onClose()} isDismissable={false} className="bg-forest/65 backdrop-blur-[2px]">
       <Modal.Container placement="center" scroll="inside">
-        <Modal.Dialog className="w-full max-w-2xl rounded-2xl! bg-paper p-0 font-medium text-ink">
+        <Modal.Dialog className="w-full max-w-2xl rounded-2xl! border border-line bg-surface-raised p-0 font-medium text-ink shadow-xl">
           <Loader {...props} />
         </Modal.Dialog>
       </Modal.Container>

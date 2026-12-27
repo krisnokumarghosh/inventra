@@ -39,10 +39,10 @@ export default function StatusDialog({ isOpen, onClose, icon: Icon, label, back 
   }
 
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(next) => !next && onClose()} isDismissable={!pending} isKeyboardDismissDisabled={pending} className="bg-ink/60">
+    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(next) => !next && onClose()} isDismissable={!pending} isKeyboardDismissDisabled={pending} className="bg-forest/65 backdrop-blur-[2px]">
       <AlertDialog.Container placement="center">
-        <AlertDialog.Dialog className="w-full max-w-sm rounded-2xl! bg-paper p-6 text-center font-medium text-ink">
-          <span aria-hidden="true" className="mx-auto grid size-11 place-items-center rounded-xl bg-yellow">
+        <AlertDialog.Dialog className="w-full max-w-sm rounded-2xl! border border-line bg-surface-raised p-6 text-center font-medium text-ink shadow-xl">
+          <span aria-hidden="true" className="mx-auto grid size-11 place-items-center rounded-xl bg-yellow text-on-accent">
             <Icon className="size-5" />
           </span>
           <AlertDialog.Heading className="type-large mt-4 font-bold text-ink">
