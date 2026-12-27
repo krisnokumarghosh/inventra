@@ -19,6 +19,8 @@ export async function POST(request: Request) {
   const user = await getUserSession();
   if (!user) return reply({ success: false, message: "Your session has ended. Log in and try again." }, 401);
 
+  if (user.isSuperAdmin) return reply({ success: false, message: "A Super Admin account cannot own an organization." }, 403);
+
   const body: Record<string, unknown> | null = await request.json().catch(() => null);
   const text = (field: keyof OrganizationInput) => (typeof body?.[field] === "string" ? body[field].trim() : "");
   const input: OrganizationInput = {

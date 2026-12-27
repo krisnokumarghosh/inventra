@@ -7,7 +7,7 @@ import Field, { messageId } from "@/components/ui/Field";
 import { receiveDelivery } from "@/lib/actions/receiving";
 import { firstInvalid } from "@/lib/focus";
 import { quantityTypingError, unitOf } from "@/lib/product";
-import { receiveErrors, type ReceiveErrors, type ReceiveLineInput, type ReceivingDetails } from "@/lib/receiving";
+import { inBaseUnits, receiveErrors, type ReceiveErrors, type ReceiveLineInput, type ReceivingDetails } from "@/lib/receiving";
 import { formatQuantity } from "@/lib/stock";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { successToast } from "@/lib/toasts";
@@ -18,7 +18,7 @@ export default function ReceiveForm({ orderId, lines, warehouses, today }: { ord
   const [requestId] = useState(() => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
   const [warehouseId, setWarehouseId] = useState(warehouses.length === 1 ? warehouses[0].id : "");
   const [note, setNote] = useState("");
-  const [values, setValues] = useState<ReceiveLineInput[]>(open.map(({ productId }) => ({ productId, quantity: "", damaged: "", batchNumber: "", expiryDate: "" })));
+  const [values, setValues] = useState<ReceiveLineInput[]>(open.map(({ productId }) => ({ productId, unitId: "", quantity: "", damaged: "", batchNumber: "", expiryDate: "", serials: "" })));
   const [errors, setErrors] = useState<ReceiveErrors>({});
   const [formError, setFormError] = useState("");
   const [checking, setChecking] = useState(false);
@@ -100,6 +100,8 @@ export default function ReceiveForm({ orderId, lines, warehouses, today }: { ord
             const problems = errors.line?.[product.productId] ?? {};
             const errorId = messageId(`line-${product.productId}`);
             const unit = unitOf(product.unit).note;
+            const pack = product.units.find(({ id }) => id === line.unitId);
+            const total = pack && (line.quantity || line.damaged) && inBaseUnits(String(Number(line.quantity || 0) + Number(line.damaged || 0)), pack.factor);
             const input = (field: keyof ReceiveLineInput, label: string, type = "text", width = "w-28") => (
               <label className={`block text-xs text-muted ${width}`}>
                 {label}
@@ -126,12 +128,44 @@ export default function ReceiveForm({ orderId, lines, warehouses, today }: { ord
                     <p className="text-muted">
                       {formatQuantity(product.remaining)} {unit} still to come
                     </p>
+                    {total && (
+                      <p className="font-bold">
+                        = {formatQuantity(total)} {unit}
+                      </p>
+                    )}
                   </div>
+                  {product.units.length > 0 && (
+                    <label className="block w-40 text-xs text-muted">
+                      Counted in
+                      <select value={line.unitId} onChange={(event) => change(product.productId, "unitId", event.target.value)} aria-label={`Unit of ${product.name}`} className={`${compactControlClass} mt-1`}>
+                        <option value="">{unitOf(product.unit).label}</option>
+                        {product.units.map(({ id, name, factor }) => (
+                          <option key={id} value={id}>
+                            {name} ({formatQuantity(factor)} {unit})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   {input("quantity", "Good")}
                   {input("damaged", "Damaged")}
                   {product.tracksExpiry && input("batchNumber", "Batch", "text", "w-32")}
                   {product.tracksExpiry && input("expiryDate", "Expiry date", "date", "w-40")}
                 </div>
+                {product.tracksSerial && (
+                  <label className="mt-2 block text-xs text-muted">
+                    Serial numbers of the good units, one per line or separated by commas (scan or type)
+                    <textarea
+                      rows={3}
+                      value={line.serials}
+                      onChange={(event) => change(product.productId, "serials", event.target.value)}
+                      aria-label={`Serial numbers of ${product.name}`}
+                      aria-invalid={Boolean(problems.serials)}
+                      aria-describedby={errorId}
+                      className={`${compactControlClass} mt-1 h-auto py-2`}
+                    />
+                  </label>
+                )}
                 <p id={errorId} className="text-danger not-empty:mt-2">
                   {Object.values(problems).filter(Boolean).join(" ")}
                 </p>

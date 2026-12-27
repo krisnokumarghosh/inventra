@@ -20,6 +20,8 @@ export const PRODUCT_UNITS: { value: ProductUnit; label: string; note: string }[
   { value: "METRE", label: "Metre", note: "m" },
 ];
 
+export const isWholeUnit = (unit: string) => ["PIECE", "PAIR", "PACK", "BOX"].includes(unit);
+
 export const unitOf = (value: ProductUnit) => PRODUCT_UNITS.find((unit) => unit.value === value) ?? PRODUCT_UNITS[0];
 
 /** Free photos from lummi.ai, kept in public/images/products. */
@@ -65,6 +67,10 @@ export type Product = {
   minStock: string;
   maxStock: string | null;
   tracksExpiry: boolean;
+  tracksSerial: boolean;
+  /** Both set only on a variant, such as one size of a shirt. */
+  variantLabel: string | null;
+  parent: { id: string; name: string } | null;
   status: ProductStatus;
   category: { id: string; name: string; parent: { name: string } | null } | null;
   createdAt: string;
@@ -88,6 +94,10 @@ export type ProductInput = {
   minStock: string;
   maxStock: string;
   tracksExpiry: boolean;
+  tracksSerial: boolean;
+  /** Empty unless the product is a variant. The parent is chosen when it is added and never changes. */
+  parentId: string;
+  variantLabel: string;
 };
 
 export type ProductErrors = Partial<Record<keyof ProductInput, string>>;
@@ -106,6 +116,9 @@ export function productErrors(input: ProductInput): ProductErrors {
   const errors: ProductErrors = {};
   const name = input.name.trim();
 
+  if (input.parentId && !input.variantLabel.trim()) errors.variantLabel = "Say what makes this variant different, such as a size or colour.";
+  else if (input.variantLabel.trim().length > 60) errors.variantLabel = "Use 60 characters or fewer.";
+  if (input.tracksSerial && !isWholeUnit(input.unit)) errors.unit = "Serial numbers need a unit sold whole: piece, pair, pack or box.";
   if (!name) errors.name = "Enter the product’s name.";
   else if (name.length > 120) errors.name = "Name must be 120 characters or fewer.";
   if (input.sku.trim() && !/^[a-z0-9][a-z0-9._/-]{0,39}$/i.test(input.sku.trim())) errors.sku = "Use up to 40 letters, numbers and dashes, with no spaces.";
@@ -122,6 +135,22 @@ export function productErrors(input: ProductInput): ProductErrors {
   }
 
   return errors;
+}
+
+/** A bigger pack of a product. `factor` is how many of the product's own unit are in one. */
+export type ProductPack = { id: string; name: string; factor: string };
+
+export type ProductVariant = { id: string; name: string; sku: string; variantLabel: string | null; sellingPrice: string; status: ProductStatus };
+
+/** Rules for a pack, shared by the form and the API. */
+export function packNameError(name: string) {
+  if (!name.trim()) return "Name the pack, such as Carton.";
+  if (name.trim().length > 30) return "Use 30 characters or fewer.";
+}
+
+export function packFactorError(factor: string, unit: ProductUnit) {
+  if (!isQuantity(factor) || Number(factor) <= 1) return "Enter a number above 1.";
+  if (isWholeUnit(unit) && !Number.isInteger(Number(factor))) return "Enter a whole number.";
 }
 
 /** A category name problem, or null when the name is fine. */

@@ -2,22 +2,26 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@heroui/react";
+import SerialPicker from "@/components/dashboard/serials/SerialPicker";
 import { changeTransfer } from "@/lib/actions/transfer";
 import { quantityTypingError, unitOf } from "@/lib/product";
 import { formatQuantity } from "@/lib/stock";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { successToast } from "@/lib/toasts";
-import { arrivalErrors, type TransferItem } from "@/lib/transfer";
+import { arrivalErrors, serialsArriving, type TransferDetails, type TransferItem } from "@/lib/transfer";
 
 /** What arrived at the receiving warehouse, then a second look because stock history cannot be erased. */
-export default function ArrivalForm({ id, to, items }: { id: string; to: string; items: TransferItem[] }) {
+export default function ArrivalForm({ id, to, items, serials }: { id: string; to: string; items: TransferItem[]; serials: TransferDetails["serials"] }) {
   const open = items.filter(({ remaining }) => Number(remaining) > 0);
   const [lines, setLines] = useState(open.map((item) => ({ itemId: item.id, quantity: "", damaged: "", expected: item.remaining })));
+  const [serialIds, setSerialIds] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [checking, setChecking] = useState(false);
   const [pending, setPending] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+
+  const wanted = serialsArriving(lines, items, serials);
 
   function change(itemId: string, field: "quantity" | "damaged", value: string) {
     const problem = quantityTypingError(value);
@@ -40,11 +44,14 @@ export default function ArrivalForm({ id, to, items }: { id: string; to: string;
     const found = arrivalErrors(lines, items);
     if (Object.keys(found).length > 0) return showErrors(found);
     if (lines.every(({ quantity, damaged }) => !Number(quantity) && !Number(damaged))) return setFormError("Enter what arrived for at least one product.");
+    const chosen = serialIds.filter((value) => wanted.some(({ options }) => options.some((option) => option.id === value)));
+    const short = wanted.find(({ options, needed }) => options.filter((option) => chosen.includes(option.id)).length !== needed);
+    if (short) return setFormError(`Choose ${short.needed} serial ${short.needed === 1 ? "number" : "numbers"} for ${short.product}.`);
     if (!checking) return setChecking(true);
 
     setPending(true);
     try {
-      const result = await changeTransfer(id, { action: "receive", lines });
+      const result = await changeTransfer(id, { action: "receive", lines, serialIds: chosen });
       if (result.success) {
         successToast("The stock was added.");
         // The page reloads its data, and this form starts again for what is still on the way.
@@ -110,6 +117,21 @@ export default function ArrivalForm({ id, to, items }: { id: string; to: string;
             );
           })}
         </ul>
+        {wanted.map((entry) => (
+          <div key={entry.productId} className="mt-4">
+            <SerialPicker
+              title={`Serial numbers of ${entry.product}`}
+              note=". Tick the ones that arrived."
+              options={entry.options}
+              chosen={serialIds}
+              max={entry.needed}
+              onChange={(ids) => {
+                setSerialIds(ids);
+                setFormError("");
+              }}
+            />
+          </div>
+        ))}
       </fieldset>
 
       <p role="alert" className="text-danger not-empty:mt-3">

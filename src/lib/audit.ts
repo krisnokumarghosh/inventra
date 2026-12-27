@@ -16,6 +16,11 @@ export const AUDIT_ENTITIES = {
   quotation: "Quotations",
   payment: "Supplier payments",
   report: "Reports",
+  return: "Returns",
+  count: "Stock counts",
+  bin: "Bins",
+  serial: "Serial numbers",
+  role: "Roles",
 } as const;
 
 export const AUDIT_RESULTS = { succeeded: "Succeeded", refused: "Refused" } as const;

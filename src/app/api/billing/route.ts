@@ -16,5 +16,5 @@ export async function GET() {
     prisma.warehouse.count({ where: { organizationId, status: "ACTIVE" } }),
   ]);
 
-  return Response.json(billingView(plan, users, warehouses));
+  return Response.json({ ...billingView(plan, users, warehouses), onTrial: member.onTrial });
 }

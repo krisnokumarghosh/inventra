@@ -6,12 +6,13 @@ import QuotationCompare from "@/components/dashboard/quotations/QuotationCompare
 import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { QUOTATION_FILTER, QUOTATION_STATUS, canEditQuotations, quotationCode, type QuotationComparison, type QuotationList, type QuotationOptions } from "@/lib/quotation";
-import { formatDay, todayIn } from "@/lib/stock";
+import { todayIn } from "@/lib/stock";
 
 const STATUSES = [{ value: "all", label: "All statuses" }, ...Object.entries(QUOTATION_STATUS).map(([value, { label }]) => ({ value, label }))];
 
@@ -44,22 +45,23 @@ export default async function QuotationsPage({ role, searchParams }: { role: Mem
       </nav>
 
       {comparing ? (
-        <ComparePrices base={base} currency={currency} options={options} searchParams={searchParams} />
+        <ComparePrices base={base} currency={currency} timezone={timezone} options={options} searchParams={searchParams} />
       ) : (
-        <QuotationTable base={base} canEdit={canEdit} options={options} searchParams={searchParams} />
+        <QuotationTable base={base} canEdit={canEdit} timezone={timezone} options={options} searchParams={searchParams} />
       )}
     </>
   );
 }
 
-async function ComparePrices({ base, currency, options, searchParams }: { base: string; currency: string; options: QuotationOptions; searchParams: SearchParams }) {
+async function ComparePrices({ base, currency, timezone, options, searchParams }: { base: string; currency: string; timezone: string; options: QuotationOptions; searchParams: SearchParams }) {
   const productId = [searchParams.product].flat()[0] ?? "";
   const comparison = productId ? await serverFetch<QuotationComparison>(`/api/quotations/compare?product=${encodeURIComponent(productId)}`) : null;
 
-  return <QuotationCompare base={base} currency={currency} products={options.products} comparison={comparison} />;
+  return <QuotationCompare dateFormat={(await organizationDates(timezone)).dateFormat} base={base} currency={currency} products={options.products} comparison={comparison} />;
 }
 
-async function QuotationTable({ base, canEdit, options, searchParams }: { base: string; canEdit: boolean; options: QuotationOptions; searchParams: SearchParams }) {
+async function QuotationTable({ base, canEdit, timezone, options, searchParams }: { base: string; canEdit: boolean; timezone: string; options: QuotationOptions; searchParams: SearchParams }) {
+  const { day } = await organizationDates(timezone);
   const filter = readFilter(QUOTATION_FILTER, searchParams);
   const { quotations, total, page, pages } = await serverFetch<QuotationList>(`/api/quotations${listQuery(filter)}`);
   const isFiltered = Boolean(filter.q || filter.status || filter.supplier);
@@ -113,7 +115,7 @@ async function QuotationTable({ base, canEdit, options, searchParams }: { base: 
                   </td>
                   <td className={`${CELL} wrap-anywhere max-md:hidden`}>{quotation.supplier}</td>
                   <td className={`${CELL} whitespace-nowrap max-md:hidden`}>
-                    {quotation.validUntil ? formatDay(quotation.validUntil) : <span className="text-muted">Not set</span>}
+                    {quotation.validUntil ? day(quotation.validUntil) : <span className="text-muted">Not set</span>}
                     {quotation.status === "OPEN" && quotation.expired && <p className="text-danger">Expired</p>}
                   </td>
                   <td className={CELL}>

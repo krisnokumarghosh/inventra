@@ -1,6 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { EXPORT_LIMIT, type DateRange, type PurchaseRow, type ReportKind, type ReportResult, type SalesRow, type StockRow } from "@/lib/report";
 import { todayIn } from "@/lib/stock";
@@ -8,10 +8,10 @@ import { todayIn } from "@/lib/stock";
 const { sql } = Prisma;
 
 /** Rows to return: one page for the screen, or every row up to the export limit for CSV and print. */
-function windowOf(total: number, page: string | null, all: boolean) {
+async function windowOf(total: number, page: string | null, all: boolean) {
   const capped = total > EXPORT_LIMIT;
   if (all) return { page: 1, pages: 1, skip: 0, take: EXPORT_LIMIT, capped };
-  return { ...pageOf(page, total), capped };
+  return { ...(await pageOf(page, total)), capped };
 }
 
 /** Stock on hand, one line per product and warehouse. Expired stock is kept apart, as the stock list does. */
@@ -33,7 +33,7 @@ async function stockReport({ organizationId, timezone }: ApiMember, page: string
     HAVING SUM(s.available + s.reserved + s.damaged + s.quarantined + s."inTransit") > 0`;
 
   const [{ total }] = await prisma.$queryRaw<[{ total: number }]>`SELECT COUNT(*)::int AS total FROM (${grouped}) g`;
-  const { page: current, pages, skip, take, capped } = windowOf(total, page, all);
+  const { page: current, pages, skip, take, capped } = await windowOf(total, page, all);
   const rows = await prisma.$queryRaw<StockRow[]>`
     SELECT * FROM (${grouped}) g ORDER BY LOWER(g.product), g.sku, LOWER(g.warehouse) LIMIT ${take} OFFSET ${skip}`;
 
@@ -56,7 +56,7 @@ async function purchaseReport({ organizationId, timezone }: ApiMember, range: Da
     WHERE o."organizationId" = ${organizationId} AND ${day} BETWEEN ${range.from}::date AND ${range.to}::date`;
 
   const [{ total }] = await prisma.$queryRaw<[{ total: number }]>`SELECT COUNT(*)::int AS total FROM (${grouped}) g`;
-  const { page: current, pages, skip, take, capped } = windowOf(total, page, all);
+  const { page: current, pages, skip, take, capped } = await windowOf(total, page, all);
   const rows = await prisma.$queryRaw<PurchaseRow[]>`
     SELECT * FROM (${grouped}) g ORDER BY g.number DESC LIMIT ${take} OFFSET ${skip}`;
 
@@ -79,7 +79,7 @@ async function salesReport({ organizationId, timezone }: ApiMember, range: DateR
     WHERE o."organizationId" = ${organizationId} AND ${day} BETWEEN ${range.from}::date AND ${range.to}::date`;
 
   const [{ total }] = await prisma.$queryRaw<[{ total: number }]>`SELECT COUNT(*)::int AS total FROM (${grouped}) g`;
-  const { page: current, pages, skip, take, capped } = windowOf(total, page, all);
+  const { page: current, pages, skip, take, capped } = await windowOf(total, page, all);
   const rows = await prisma.$queryRaw<SalesRow[]>`
     SELECT * FROM (${grouped}) g ORDER BY g.number DESC LIMIT ${take} OFFSET ${skip}`;
 

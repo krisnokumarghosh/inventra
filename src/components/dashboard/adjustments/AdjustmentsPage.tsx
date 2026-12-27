@@ -4,9 +4,11 @@ import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import AdjustStock from "@/components/dashboard/adjustments/AdjustStock";
 import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
+import PendingRequests from "@/components/dashboard/adjustments/PendingRequests";
 import ProductImage from "@/components/dashboard/products/ProductImage";
 import type { AdjustmentKind, MemberRole } from "@/generated/prisma/enums";
-import { ADJUSTMENT_FILTER, KINDS, REASON_LABELS, conditionLabel, type AdjustmentList, type StockPlace } from "@/lib/adjustment";
+import { ADJUSTMENT_FILTER, KINDS, REASON_LABELS, canApproveStock, conditionLabel, type AdjustmentList, type PendingAdjustments, type StockPlace } from "@/lib/adjustment";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
@@ -19,22 +21,25 @@ const KIND_OPTIONS = [{ value: "all", label: "All changes" }, ...(Object.keys(KI
 export default async function AdjustmentsPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
   const { organization } = await requireRole(role);
   const filter = readFilter(ADJUSTMENT_FILTER, searchParams);
-  const [{ adjustments, total, page, pages }, { warehouses }, places] = await Promise.all([
+  const [{ adjustments, total, page, pages }, { warehouses }, places, pending] = await Promise.all([
     serverFetch<AdjustmentList>(`/api/adjustments${listQuery(filter)}`),
     serverFetch<StockOptions>("/api/stock/options"),
     canChangeStock(role) ? serverFetch<StockPlace[]>("/api/adjustments/options") : null,
+    serverFetch<PendingAdjustments>("/api/adjustments/requests"),
   ]);
 
   const base = dashboardPath(role, "adjustments");
   const stock = dashboardPath(role, "stock");
   const isFiltered = Boolean(filter.q || filter.kind || filter.warehouse);
-  const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: organization.timezone });
+  const { moment } = await organizationDates(organization.timezone);
 
   return (
     <>
       <DashboardPageHeader title="Adjustments" description="Every correction to your stock, and why.">
         {places && <AdjustStock places={places} main />}
       </DashboardPageHeader>
+
+      {pending.total > 0 && <PendingRequests {...pending} dates={pending.requests.map(({ createdAt }) => moment(createdAt))} canDecide={canApproveStock(role)} />}
 
       <section aria-label="Adjustment list" className="mt-6 flex flex-1 flex-col">
         <ListFilters
@@ -84,7 +89,7 @@ export default async function AdjustmentsPage({ role, searchParams }: { role: Me
                 );
                 const when = (
                   <>
-                    <time dateTime={createdAt}>{date.format(new Date(createdAt))}</time>
+                    <time dateTime={createdAt}>{moment(createdAt)}</time>
                     <p className="wrap-anywhere text-muted">{user}</p>
                   </>
                 );

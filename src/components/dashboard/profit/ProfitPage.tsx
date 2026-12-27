@@ -106,7 +106,8 @@ export default async function ProfitPage({ role, searchParams }: { role: MemberR
           <li>Sales are what was sent, at the price on the order, counted on the day it was sent. Confirmed orders that have not left are not counted.</li>
           <li>Cost of goods sold uses the same costing as Stock value, as things stood when each dispatch left.</li>
           <li>Gross profit is sales minus cost of goods sold. Rent, wages, delivery, tax, discounts and stock losses are not taken off.</li>
-          <li>Returns are not recorded yet. Each product is rounded to 2 decimals, and totals add up the rounded figures.</li>
+          <li>A completed customer return takes its sales, at the order price, and its cost back out, on the day it was inspected. This also counts damaged and quarantined goods, which stay in stock at cost.</li>
+          <li>Each product is rounded to 2 decimals, and totals add up the rounded figures.</li>
         </ul>
       </details>
     </>

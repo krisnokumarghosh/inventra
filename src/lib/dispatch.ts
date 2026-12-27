@@ -45,7 +45,12 @@ export type DispatchDetails = {
     sentAt: string | null;
   };
   items: { id: string; product: string; sku: string; unit: ProductUnit; batchNumber: string; expiryDate: string | null; expired: boolean; quantity: string }[];
+  /** What to choose before sending. Empty unless the parcel is packed and holds products with serial numbers on record. */
+  serials: SerialChoice[];
 };
+
+/** `needed` is the quantity in the parcel, or fewer when the warehouse has fewer numbers on record (stock added without them). */
+export type SerialChoice = { productId: string; product: string; quantity: number; needed: number; options: { id: string; serial: string }[] };
 
 export type PackLine = { itemId: string; stockId: string; quantity: string };
 export type PackInput = { orderId: string; note: string; lines: PackLine[] };

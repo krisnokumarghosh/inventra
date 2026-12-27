@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 export default async function OnboardingPage() {
   const user = await requireUser();
+  if (user.isSuperAdmin) redirect("/super-admin");
   if (await serverFetch<Membership | null>("/api/organizations")) redirect("/dashboard");
 
   const request = await serverFetch<MyJoinRequest>("/api/join-requests");

@@ -5,6 +5,7 @@ import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
 import { NewRequisition } from "@/components/dashboard/requisitions/RequisitionActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
@@ -13,12 +14,10 @@ import { REQUEST_FILTER, REQUEST_STATUS, canCreateRequests, requestCode, type Re
 
 const STATUSES = [{ value: "all", label: "All statuses" }, ...Object.entries(REQUEST_STATUS).map(([value, { label }]) => ({ value, label }))];
 
-/** The day of an instant in the organization's time zone. */
-const dayIn = (iso: string, timeZone: string) => new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone }).format(new Date(iso));
-
 /** Every request of the organization, with search, a status filter and pages. */
 export default async function RequisitionsPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
   const { organization } = await requireRole(role);
+  const { dayOf } = await organizationDates(organization.timezone);
   const filter = readFilter(REQUEST_FILTER, searchParams);
   const { requests, total, page, pages } = await serverFetch<RequestList>(`/api/purchase-requests${listQuery(filter)}`);
 
@@ -68,7 +67,7 @@ export default async function RequisitionsPage({ role, searchParams }: { role: M
                       <p className="wrap-anywhere md:hidden">{request.requester}</p>
                     </td>
                     <td className={`${CELL} wrap-anywhere max-md:hidden`}>{request.requester}</td>
-                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{dayIn(request.createdAt, organization.timezone)}</td>
+                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{dayOf(request.createdAt)}</td>
                     <td className={CELL}>
                       <span className={`inline-block rounded-full px-2 py-0.5 font-bold ${status.className}`}>{status.label}</span>
                     </td>

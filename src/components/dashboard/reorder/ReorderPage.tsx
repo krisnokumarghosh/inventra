@@ -6,6 +6,7 @@ import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/compone
 import ProductImage from "@/components/dashboard/products/ProductImage";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { serverFetch } from "@/lib/core/server";
+import { DEFAULT_LEAD_DAYS, SAFETY_DAYS } from "@/lib/insights";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
@@ -33,7 +34,12 @@ export default async function ReorderPage({ role, searchParams }: { role: Member
 
   return (
     <>
-      <DashboardPageHeader title="Reorder" description="Products at or below their minimum, and how much to order to reach the maximum." />
+      <DashboardPageHeader title="Reorder" description="Products at or below their reorder point, and how much to order." />
+
+      <p className="mt-3 max-w-3xl text-sm text-muted">
+        Reorder point: the minimum stock, or what sells during delivery plus {SAFETY_DAYS} days of safety stock, whichever is higher. Demand is the daily average sent over the last 90 days, less
+        returns. Delivery time is the cheapest supplier’s, or {DEFAULT_LEAD_DAYS} days when unknown. The order fills up to the maximum, plus what sells while it is on the way.
+      </p>
 
       <ul className="mt-6 grid grid-cols-3 gap-3 max-md:gap-2">
         {tiles.map(({ label, value }) => (
@@ -53,7 +59,7 @@ export default async function ReorderPage({ role, searchParams }: { role: Member
               <ClearFilters href={base} />
             </EmptyList>
           ) : (
-            <EmptyList icon={CircleCheck} title="Nothing needs ordering" text="Every product is above its minimum stock." />
+            <EmptyList icon={CircleCheck} title="Nothing needs ordering" text="Every product is above its reorder point." />
           )
         ) : (
           <table className="mt-4 w-full text-left text-sm">
@@ -96,6 +102,11 @@ export default async function ReorderPage({ role, searchParams }: { role: Member
                         <span className="font-bold">{formatQuantity(item.onHand)}</span> <span className="text-muted">{unit}</span>
                       </span>
                       {Number(item.incoming) > 0 && <span className="block text-muted">{formatQuantity(item.incoming)} on the way</span>}
+                      {Number(item.dailyDemand) > 0 && (
+                        <span className="block text-muted">
+                          Reorder at {formatQuantity(item.reorderPoint)} · {formatQuantity(item.dailyDemand)} a day, {item.leadDays} days delivery
+                        </span>
+                      )}
                     </td>
                     <td className={`${CELL} text-right whitespace-nowrap tabular-nums max-md:hidden`}>{formatQuantity(item.minStock)}</td>
                     <td className={`${CELL} text-right whitespace-nowrap tabular-nums max-md:hidden`}>

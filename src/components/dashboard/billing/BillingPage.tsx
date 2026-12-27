@@ -15,7 +15,7 @@ export default async function BillingPage({ role, sessionId }: { role: MemberRol
 
   return (
     <>
-      <DashboardPageHeader title="Billing" description={`You are on the ${billing.planName} plan.`} />
+      <DashboardPageHeader title="Billing" description={billing.onTrial ? `You are on a free trial of the ${billing.planName} plan.` : `You are on the ${billing.planName} plan.`} />
 
       {sessionId && <ConfirmPayment sessionId={sessionId} back={dashboardPath(role, "billing")} />}
 
@@ -55,7 +55,7 @@ export default async function BillingPage({ role, sessionId }: { role: MemberRol
                   <PlanLine key={feature} text={feature} />
                 ))}
               </ul>
-              {isUpgrade(billing.plan, plan.plan) && (
+              {isUpgrade(billing.onTrial ? "STARTER" : billing.plan, plan.plan) && (
                 <div className="mt-auto pt-6">
                   <UpgradeButton plan={plan.plan} label={`Upgrade for ${priceText(PLAN_PRICES[plan.plan]!)}`} />
                 </div>

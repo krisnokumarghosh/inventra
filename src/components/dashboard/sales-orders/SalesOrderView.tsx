@@ -5,25 +5,27 @@ import { CELL } from "@/components/dashboard/list/ListPieces";
 import ProductImage from "@/components/dashboard/products/ProductImage";
 import { SalesOrderActions } from "@/components/dashboard/sales-orders/SalesOrderActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { formatMoney, unitOf } from "@/lib/product";
+import { RETURN_STATUS, returnCode } from "@/lib/return";
 import { SALES_STATUS, canEditSalesOrders, salesCode, type SalesOrderDetails } from "@/lib/sales-order";
-import { formatDay, formatQuantity, todayIn } from "@/lib/stock";
+import { formatQuantity, todayIn } from "@/lib/stock";
 
 export default async function SalesOrderView({ role, id }: { role: MemberRole; id: string }) {
   const { organization } = await requireRole(role);
   const details = await serverFetch<SalesOrderDetails>(`/api/sales-orders/${encodeURIComponent(id)}`);
-  const { order, items, history } = details;
+  const { order, items, history, returns } = details;
 
   const base = dashboardPath(role, "sales-orders");
-  const moment = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: organization.timezone });
+  const { moment, day, dayOf } = await organizationDates(organization.timezone);
   const facts = [
     { label: "Customer", value: [order.customerName, order.customerPhone].filter(Boolean).join(" · ") },
     { label: "Sent from", value: order.warehouse.name },
-    { label: "Needed by", value: order.dueDate ? formatDay(order.dueDate) : "Not set" },
-    { label: "Created", value: `${order.createdBy} · ${moment.format(new Date(order.createdAt))}` },
+    { label: "Needed by", value: order.dueDate ? day(order.dueDate) : "Not set" },
+    { label: "Created", value: `${order.createdBy} · ${moment(order.createdAt)}` },
   ];
 
   return (
@@ -98,6 +100,23 @@ export default async function SalesOrderView({ role, id }: { role: MemberRole; i
         </p>
       </section>
 
+      {returns.length > 0 && (
+        <section className="mt-6 text-sm">
+          <h2 className="font-bold">Returns</h2>
+          <ul className="mt-2 divide-y divide-line border-t border-line">
+            {returns.map((entry) => (
+              <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                <Link href={`${dashboardPath(role, "returns")}/${entry.id}`} className="font-bold hover:text-green hover:underline">
+                  {returnCode("sales", entry.number)}
+                </Link>
+                <span className={`rounded-full px-2 py-0.5 font-bold ${RETURN_STATUS[entry.status].className}`}>{RETURN_STATUS[entry.status].label}</span>
+                <span className="text-muted">{dayOf(entry.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="mt-6 text-sm">
         <h2 className="font-bold">History</h2>
         <ul className="mt-2 divide-y divide-line border-t border-line">
@@ -105,7 +124,7 @@ export default async function SalesOrderView({ role, id }: { role: MemberRole; i
             <li key={entry.id} className="py-3">
               <p className="wrap-anywhere">{entry.summary}</p>
               <p className="text-muted">
-                {entry.user} · {moment.format(new Date(entry.createdAt))}
+                {entry.user} · {moment(entry.createdAt)}
               </p>
             </li>
           ))}

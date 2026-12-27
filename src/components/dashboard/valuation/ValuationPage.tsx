@@ -113,7 +113,8 @@ export default async function ValuationPage({ role, searchParams }: { role: Memb
           <li>Weighted average: each delivery is averaged with what was already there. Sending stock out does not change the average.</li>
           <li>Deliveries count at the price on the purchase order. Opening stock and count surpluses count at the product’s cost price at that time.</li>
           <li>Losses and removals reduce the quantity. A move between warehouses changes no value, and each warehouse uses the same cost per unit.</li>
-          <li>On hand includes reserved, damaged, quarantined, expired and in-transit stock. Returns are not recorded yet.</li>
+          <li>On hand includes reserved, damaged, quarantined, expired and in-transit stock.</li>
+          <li>Goods a customer sends back count at what they cost when they left. Goods sent back to a supplier are taken out at the price on the purchase order.</li>
           <li>Each product is rounded to 2 decimals, and totals add up the rounded figures.</li>
         </ul>
       </details>

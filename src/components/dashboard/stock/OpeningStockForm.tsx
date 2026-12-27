@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDay } from "@/lib/date";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button, Modal } from "@heroui/react";
@@ -7,7 +8,7 @@ import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { addOpeningStock } from "@/lib/actions/stock";
 import { quantityTypingError, unitOf } from "@/lib/product";
-import { formatDay, formatQuantity, openingErrors, type OpeningErrors, type OpeningInput, type StockOptions } from "@/lib/stock";
+import { formatQuantity, openingErrors, type OpeningErrors, type OpeningInput, type StockOptions } from "@/lib/stock";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { successToast } from "@/lib/toasts";
 
@@ -15,7 +16,7 @@ import { successToast } from "@/lib/toasts";
 const FIELD_ORDER: (keyof OpeningInput)[] = ["productId", "warehouseId", "quantity", "batchNumber", "expiryDate"];
 
 /** Two steps: fill it in, then check it. The stock history cannot be erased, so nothing is saved before the second step. */
-export default function OpeningStockForm({ options, productId = "", onClose }: { options: StockOptions; productId?: string; onClose: () => void }) {
+export default function OpeningStockForm({ options, dateFormat, productId = "", onClose }: { options: StockOptions; dateFormat: string; productId?: string; onClose: () => void }) {
   const { products, warehouses } = options;
   const [values, setValues] = useState<OpeningInput>({ productId, warehouseId: warehouses.length === 1 ? warehouses[0].id : "", quantity: "", batchNumber: "", expiryDate: "" });
   const [errors, setErrors] = useState<OpeningErrors>({});
@@ -88,7 +89,7 @@ export default function OpeningStockForm({ options, productId = "", onClose }: {
     ...(product?.tracksExpiry && checking
       ? [
           { label: "Batch", value: values.batchNumber.trim().toUpperCase() },
-          { label: "Expiry date", value: formatDay(values.expiryDate) },
+          { label: "Expiry date", value: formatDay(values.expiryDate, dateFormat) },
         ]
       : []),
   ];

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDay } from "@/lib/date";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Scale } from "lucide-react";
@@ -8,18 +9,18 @@ import Field from "@/components/ui/Field";
 import { CELL, EmptyList } from "@/components/dashboard/list/ListPieces";
 import { formatMoney, unitOf } from "@/lib/product";
 import { QUOTATION_STATUS, quotationCode, type QuotationComparison as Comparison, type QuotationOptions } from "@/lib/quotation";
-import { formatDay } from "@/lib/stock";
 
 type Props = {
   /** Where the quotation pages are, such as "/dashboard/owner/quotations". */
   base: string;
   currency: string;
+  dateFormat: string;
   products: QuotationOptions["products"];
   comparison: Comparison | null;
 };
 
 /** Pick a product and see what every quotation offers for it. Open, unexpired offers come first, cheapest first. */
-export default function QuotationCompare({ base, currency, products, comparison }: Props) {
+export default function QuotationCompare({ base, currency, dateFormat, products, comparison }: Props) {
   const router = useRouter();
 
   return (
@@ -83,7 +84,7 @@ export default function QuotationCompare({ base, currency, products, comparison 
                       <p className="wrap-anywhere md:hidden">{row.supplier}</p>
                     </td>
                     <td className={`${CELL} wrap-anywhere max-md:hidden`}>{row.supplier}</td>
-                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{row.validUntil ? formatDay(row.validUntil) : <span className="text-muted">Not set</span>}</td>
+                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{row.validUntil ? formatDay(row.validUntil, dateFormat) : <span className="text-muted">Not set</span>}</td>
                     <td className={CELL}>
                       <span className={`inline-block rounded-full px-2 py-0.5 font-bold ${status.className}`}>{status.label}</span>
                       {row.status === "OPEN" && row.expired && <p className="text-danger">Expired</p>}

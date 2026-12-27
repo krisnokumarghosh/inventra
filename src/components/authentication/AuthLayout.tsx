@@ -25,7 +25,7 @@ export default function AuthLayout({ image, imageAlt, headline, title, descripti
 
         <section className="relative flex h-full items-end overflow-hidden rounded-2xl bg-ink p-8 max-lg:h-80 max-md:h-56 max-md:p-5">
           <Image src={image} alt={imageAlt} fill preload sizes="(min-width: 62rem) 50vw, 100vw" className="animate-settle object-cover" />
-          <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-ink/90 via-ink/20 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-night/90 via-night/20 to-transparent" />
           <RevealText text={headline} className="type-h3 relative max-w-sm" />
         </section>
       </div>

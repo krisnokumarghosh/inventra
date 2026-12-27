@@ -11,7 +11,7 @@ import { compactButtonClass } from "@/lib/styles";
 import { useAddForm } from "@/lib/use-add-form";
 
 /** "Record payment". "?new=1" in the address opens the form too. */
-export function NewPayment({ currency, today }: { currency: string; today: string }) {
+export function NewPayment({ currency, today, dateFormat }: { currency: string; today: string; dateFormat: string }) {
   const [open, setOpen] = useAddForm();
 
   return (
@@ -19,7 +19,7 @@ export function NewPayment({ currency, today }: { currency: string; today: strin
       <Button onPress={() => setOpen(true)} className={compactButtonClass.main}>
         <Plus aria-hidden="true" className="size-4" /> Record payment
       </Button>
-      <PaymentFormModal currency={currency} today={today} isOpen={open} onClose={() => setOpen(false)} />
+      <PaymentFormModal currency={currency} today={today} dateFormat={dateFormat} isOpen={open} onClose={() => setOpen(false)} />
     </>
   );
 }

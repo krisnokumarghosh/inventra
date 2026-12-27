@@ -13,7 +13,7 @@ import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { errorToast, successToast } from "@/lib/toasts";
 
 /** Top to bottom, so the first problem gets the focus. */
-const FIELD_ORDER: (keyof ProductInput)[] = ["name", "categoryId", "unit", "costPrice", "sellingPrice", "image", "minStock", "maxStock", "sku", "barcode", "description"];
+const FIELD_ORDER: (keyof ProductInput)[] = ["variantLabel", "name", "categoryId", "unit", "costPrice", "sellingPrice", "image", "minStock", "maxStock", "sku", "barcode", "description"];
 /** These wait behind “More options”, so adding a product stays short. */
 const EXTRA_FIELDS: (keyof ProductInput)[] = ["minStock", "maxStock", "sku", "barcode", "description"];
 
@@ -30,8 +30,12 @@ const NUMBER_CHECKS: Partial<Record<keyof ProductInput, (value: string) => strin
 type ProductFormProps = {
   /** Leave it out to add a new product. */
   product?: Product;
+  /** Set to add a variant of this product. */
+  variantOf?: Product;
   categories: Category[];
   currency: string;
+  /** The organization's usual unit, preselected for a new product. */
+  defaultUnit?: string;
   onClose: () => void;
 };
 
@@ -48,20 +52,26 @@ export default function ProductFormModal({ isOpen, onClose, ...props }: ProductF
 }
 
 /** Mounted only while the modal is open, so it always starts with fresh values. */
-function ProductForm({ product, categories, currency, onClose }: ProductFormProps) {
+function ProductForm({ product, variantOf, categories, currency, defaultUnit, onClose }: ProductFormProps) {
+  // A new variant starts as a copy of its parent, without the codes that must be its own.
+  const from = product ?? (variantOf && { ...variantOf, sku: "", barcode: "" });
+  const parent = variantOf ?? product?.parent ?? null;
   const [values, setValues] = useState<ProductInput>({
-    name: product?.name ?? "",
-    sku: product?.sku ?? "",
-    barcode: product?.barcode ?? "",
-    description: product?.description ?? "",
-    image: product?.image ?? "",
-    categoryId: product?.category?.id ?? "",
-    unit: product?.unit ?? "PIECE",
-    costPrice: product?.costPrice ?? "",
-    sellingPrice: product?.sellingPrice ?? "",
-    minStock: product?.minStock ?? "",
-    maxStock: product?.maxStock ?? "",
-    tracksExpiry: product?.tracksExpiry ?? false,
+    name: from?.name ?? "",
+    sku: from?.sku ?? "",
+    barcode: from?.barcode ?? "",
+    description: from?.description ?? "",
+    image: from?.image ?? "",
+    categoryId: from?.category?.id ?? "",
+    unit: from?.unit ?? ((defaultUnit as ProductInput["unit"]) || "PIECE"),
+    costPrice: from?.costPrice ?? "",
+    sellingPrice: from?.sellingPrice ?? "",
+    minStock: from?.minStock ?? "",
+    maxStock: from?.maxStock ?? "",
+    tracksExpiry: from?.tracksExpiry ?? false,
+    tracksSerial: from?.tracksSerial ?? false,
+    parentId: parent?.id ?? "",
+    variantLabel: product?.variantLabel ?? "",
   });
   const [errors, setErrors] = useState<ProductErrors>({});
   const [formError, setFormError] = useState("");
@@ -97,7 +107,7 @@ function ProductForm({ product, categories, currency, onClose }: ProductFormProp
     try {
       const result = await saveProduct(values, product?.id);
       if (result.success) {
-        successToast(product ? `${values.name.trim()} was updated.` : `${values.name.trim()} was added.`);
+        successToast(product ? `${values.name.trim()} was updated.` : variantOf ? "The variant was added." : `${values.name.trim()} was added.`);
         return onClose();
       }
       if (result.errors) showErrors(result.errors);
@@ -112,7 +122,7 @@ function ProductForm({ product, categories, currency, onClose }: ProductFormProp
   }
 
   /** Attributes every text input shares. */
-  const control = (field: Exclude<keyof ProductInput, "tracksExpiry">) => ({
+  const control = (field: Exclude<keyof ProductInput, "tracksExpiry" | "tracksSerial">) => ({
     id: field,
     name: field,
     value: values[field],
@@ -133,13 +143,20 @@ function ProductForm({ product, categories, currency, onClose }: ProductFormProp
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="px-6 pt-5 pb-1 max-md:px-4">
-        <Modal.Heading className="type-large font-bold text-ink">{product ? "Edit product" : "Add a product"}</Modal.Heading>
+        <Modal.Heading className="type-large font-bold text-ink">{product ? "Edit product" : variantOf ? "Add a variant" : "Add a product"}</Modal.Heading>
       </div>
 
       <div className="min-h-0 flex-1 scrollbar-thin space-y-5 overflow-y-auto px-6 py-5 max-md:px-4">
-        <Field compact name="name" label="Product name" error={errors.name}>
-          <input {...control("name")} type="text" maxLength={120} placeholder="e.g. Honey jar 500 g" autoFocus />
-        </Field>
+        {parent && (
+          <Field compact name="variantLabel" label="Variant" error={errors.variantLabel} hint={variantOf ? `Will be called “${variantOf.name} (${values.variantLabel.trim() || "…"})”.` : undefined}>
+            <input {...control("variantLabel")} type="text" maxLength={60} placeholder="e.g. Size M, or Red" autoFocus={Boolean(variantOf)} />
+          </Field>
+        )}
+        {!variantOf && (
+          <Field compact name="name" label="Product name" error={errors.name}>
+            <input {...control("name")} type="text" maxLength={120} placeholder="e.g. Honey jar 500 g" autoFocus />
+          </Field>
+        )}
 
         <div className="grid grid-cols-2 gap-x-3 gap-y-5 max-sm:grid-cols-1">
           <Field compact name="categoryId" label="Category" error={errors.categoryId}>
@@ -214,6 +231,16 @@ function ProductForm({ product, categories, currency, onClose }: ProductFormProp
                 This product has an expiry date
               </Switch.Content>
             </Switch>
+
+            <Switch isSelected={values.tracksSerial} onChange={(selected) => change("tracksSerial", selected)}>
+              <Switch.Content className="text-sm font-bold text-ink">
+                <Switch.Control className="data-[selected=true]:bg-green">
+                  <Switch.Thumb />
+                </Switch.Control>
+                Each unit has a serial number
+              </Switch.Content>
+            </Switch>
+            <p className="text-sm text-muted">Both settings are locked once the product has stock. Serial numbers are entered when goods are received and chosen when they are sent.</p>
           </>
         )}
       </div>
@@ -229,7 +256,7 @@ function ProductForm({ product, categories, currency, onClose }: ProductFormProp
             Cancel
           </Button>
           <Button type="submit" isPending={pending} className={compactButtonClass.main}>
-            {pending ? "Saving…" : product ? "Save changes" : "Add product"}
+            {pending ? "Saving…" : product ? "Save changes" : variantOf ? "Add variant" : "Add product"}
           </Button>
         </div>
       </div>

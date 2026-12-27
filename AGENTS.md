@@ -24,29 +24,35 @@ The full requirements are in `PRD.md`, which is gitignored and may not exist in 
 
 ## Current state
 
-Only the marketing landing page exists. There is no backend, database, authentication, or dashboard yet. `/login` and `/register` are linked but not built. Figures, products, and testimonials on the landing page are sample content, not real data. Do not describe planned features as implemented.
+The landing page, authentication, organization onboarding, and the role dashboards are built, backed by API routes, PostgreSQL through Prisma, and Better Auth: inventory, warehouses, purchasing, sales, returns, finance, insights, members, billing, and a Super Admin area. Plan payments run in Stripe test mode only. Figures, products, and testimonials on the landing page are sample content, not real data. See `README.md` and `docs/`. Check the code before describing a feature as implemented.
 
 ## Stack and commands
 
-Next.js 16 (App Router, React Compiler), React 19, TypeScript (strict), Tailwind CSS v4, HeroUI 3, Motion, Lenis, lucide-react, react-icons.
+Next.js 16 (App Router, React Compiler), React 19, TypeScript (strict), Tailwind CSS v4, HeroUI 3, Motion, Lenis, lucide-react, react-icons, Better Auth, Prisma 7 with PostgreSQL, Stripe, Nodemailer, Vitest.
 
 - `npm run dev`: development server on port 3000
 - `npm run lint`: ESLint
 - `npx tsc --noEmit`: type check
 - `npm run build`: production build
+- `npm test`: unit tests in `tests/unit/`, which never touch the database
+- `npm run test:coverage`: the same, with coverage of the pure files in `src/lib`
 
-Run lint, type check, and build before calling a change done. There are no tests yet.
+Run lint, type check, tests, and build before calling a change done.
 
 ## Layout
 
 - `src/app/`: routes, the root `layout.tsx`, and `globals.css` (design tokens). `(home)/layout.tsx` adds the navbar, footer, and smooth scrolling to public pages
 - `src/app/(dash)/dashboard/`: one folder per member role. `src/lib/dashboard-menu.ts` lists what each role can open
+- `src/app/(dash)/super-admin/`: platform pages for Super Admins
+- `src/app/api/`: API routes, which enforce the server-side rules (`docs/api.md`). `src/proxy.ts` runs before API and dashboard requests
+- `prisma/`: `schema.prisma` and migrations. `tests/unit/`: Vitest tests
 - `src/components/home/`: homepage sections, composed in `src/app/(home)/page.tsx`, plus the navbar, footer, newsletter, and smooth scrolling
 - `src/components/authentication/`: login, registration, and log out
 - `src/components/onboarding/`: creating or joining an organization
 - `src/components/dashboard/`: sidebar, page header, and other shared dashboard pieces. Put views for one role in a folder named after it, such as `dashboard/sales-manager/`
 - `src/components/ui/`: small shared pieces
-- `src/lib/`: shared values such as easing curves and button classes
+- `src/components/super-admin/`: Super Admin views
+- `src/lib/`: rules shared by browser and server (pure files at the top level), `actions/` (server actions that call the API), `core/` (server-only code: membership checks, audit, database reads), `super-admin/`
 
 Import with the `@/` alias.
 

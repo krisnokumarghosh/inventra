@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button, Modal } from "@heroui/react";
 import { useRouter } from "next/navigation";
+import SerialPicker from "@/components/dashboard/serials/SerialPicker";
 import Dropdown from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import type { AdjustmentKind, StockCondition } from "@/generated/prisma/enums";
@@ -17,7 +18,7 @@ import { successToast } from "@/lib/toasts";
 type Values = Omit<AdjustmentInput, "expected" | "kind" | "from"> & { kind: AdjustmentKind; from: StockCondition };
 
 /** Top to bottom, so the first problem gets the focus. */
-const FIELD_ORDER: (keyof AdjustmentInput)[] = ["kind", "stockId", "from", "to", "quantity", "reason", "note"];
+const FIELD_ORDER: (keyof AdjustmentInput)[] = ["kind", "stockId", "from", "to", "quantity", "serialIds", "reason", "note"];
 
 /** Two steps: fill it in, then check it. The history cannot be erased, so nothing is saved before the second step. */
 export default function AdjustmentForm({ places, productId: initialProduct = "", onClose }: { places: StockPlace[]; productId?: string; onClose: () => void }) {
@@ -28,7 +29,7 @@ export default function AdjustmentForm({ places, productId: initialProduct = "",
   };
 
   const [productId, setProductId] = useState(initialProduct);
-  const [values, setValues] = useState<Values>({ stockId: onlyPlaceOf(initialProduct), kind: "COUNT", from: "AVAILABLE", to: "", quantity: "", reason: "", note: "" });
+  const [values, setValues] = useState<Values>({ stockId: onlyPlaceOf(initialProduct), kind: "COUNT", from: "AVAILABLE", to: "", quantity: "", reason: "", note: "", serialIds: [] });
   const [errors, setErrors] = useState<AdjustmentErrors>({});
   const [formError, setFormError] = useState("");
   const [checking, setChecking] = useState(false);
@@ -44,7 +45,8 @@ export default function AdjustmentForm({ places, productId: initialProduct = "",
   const to = values.to as StockCondition;
 
   function change(changes: Partial<Values>) {
-    setValues((previous) => ({ ...previous, ...changes }));
+    // Ticked serial numbers belong to one place and one kind of change.
+    setValues((previous) => ({ ...previous, ...(("stockId" in changes || "kind" in changes) && { serialIds: [] }), ...changes }));
     setErrors((previous) => ({ ...previous, ...Object.fromEntries(Object.keys(changes).map((field) => [field, undefined])) }));
     setFormError("");
   }
@@ -73,7 +75,7 @@ export default function AdjustmentForm({ places, productId: initialProduct = "",
     try {
       const result = await adjustStock(input);
       if (result.success) {
-        successToast(`${place?.product.name} was adjusted.`);
+        successToast(result.pending ? "Sent to an owner or admin for approval." : `${place?.product.name} was adjusted.`);
         return onClose();
       }
       if (result.errors) showErrors(result.errors);
@@ -115,6 +117,7 @@ export default function AdjustmentForm({ places, productId: initialProduct = "",
     { label: "Where", value: placeLabel(place) },
     { label: conditionLabel(from, place.expired), value: after(from, kind === "COUNT" ? quantity - Number(current) : -quantity) },
     ...(kind === "CONDITION" ? [{ label: conditionLabel(to, place.expired), value: after(to, quantity) }] : []),
+    ...(values.serialIds?.length ? [{ label: "Serial numbers", value: place.serials.filter(({ id }) => values.serialIds?.includes(id)).map(({ serial }) => serial).join(", ") }] : []),
     { label: "Reason", value: REASON_LABELS[values.reason as keyof typeof REASON_LABELS] },
     ...(values.note.trim() ? [{ label: "Note", value: values.note.trim() }] : []),
   ];
@@ -224,6 +227,21 @@ export default function AdjustmentForm({ places, productId: initialProduct = "",
                 >
                   <input {...control("quantity")} inputMode="decimal" placeholder="0" />
                 </Field>
+                {kind === "REMOVAL" && place.serials.length > 0 && (
+                  <div id="serialIds" tabIndex={-1} className="text-sm">
+                    <SerialPicker
+                      title="Serial numbers removed"
+                      note=". Optional: they are marked as removed."
+                      options={place.serials}
+                      chosen={values.serialIds ?? []}
+                      max={Math.min(Math.floor(quantity) || 0, place.serials.length)}
+                      onChange={(serialIds) => change({ serialIds })}
+                    />
+                    <p role="alert" className="text-danger not-empty:mt-2">
+                      {errors.serialIds}
+                    </p>
+                  </div>
+                )}
               </>
             )}
             <Field compact name="reason" label="Reason" error={errors.reason}>

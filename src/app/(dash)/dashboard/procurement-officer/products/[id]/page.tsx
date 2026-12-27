@@ -3,6 +3,6 @@ import ProductDetails from "@/components/dashboard/products/ProductDetails";
 
 export const metadata: Metadata = { title: "Product details — Inventra" };
 
-export default async function ProcurementOfficerProductPage({ params }: PageProps<"/dashboard/procurement-officer/products/[id]">) {
-  return <ProductDetails role="PROCUREMENT_OFFICER" id={(await params).id} />;
+export default async function ProcurementOfficerProductPage({ params, searchParams }: PageProps<"/dashboard/procurement-officer/products/[id]">) {
+  return <ProductDetails role="PROCUREMENT_OFFICER" id={(await params).id} searchParams={await searchParams} />;
 }

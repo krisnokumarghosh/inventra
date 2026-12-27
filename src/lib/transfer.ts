@@ -1,5 +1,6 @@
 import type { MemberRole, ProductUnit, TransferStatus } from "@/generated/prisma/enums";
 import { thousandths } from "@/lib/receiving";
+import type { SerialOption } from "@/lib/serial";
 import { quantityError } from "@/lib/stock";
 
 /** Who may request, send, receive, cancel and close. */
@@ -46,6 +47,7 @@ export type TransferList = {
 
 export type TransferItem = {
   id: string;
+  productId: string;
   name: string;
   sku: string;
   image: string | null;
@@ -63,6 +65,8 @@ export type TransferItem = {
 export type TransferDetails = {
   transfer: { id: string; number: number; from: string; to: string; status: TransferStatus; note: string | null; requestedBy: string; createdAt: string };
   items: TransferItem[];
+  /** While goods are on the way: serial numbers on record at the sending warehouse, per product. */
+  serials: { productId: string; product: string; options: SerialOption[] }[];
   history: { id: string; summary: string; user: string; createdAt: string }[];
 };
 
@@ -78,8 +82,23 @@ export type CreateTransferResult = { success: true; id: string } | { success: fa
 
 /** `expected` is what was still on the road on screen, so a double click cannot book the same goods twice. */
 export type ArrivalLine = { itemId: string; quantity: string; damaged: string; expected: string };
-export type TransferActionInput = { action: TransferAction; lines?: ArrivalLine[] };
+export type TransferActionInput = { action: TransferAction; lines?: ArrivalLine[]; serialIds?: string[] };
 export type TransferActionResult = { success: true } | { success: false; message: string; errors?: Record<string, string> };
+
+/**
+ * Serial numbers move to the receiving warehouse when their units arrive: the receiver names them.
+ * As many as arrived, or all that are on record when there are fewer.
+ */
+export function serialsArriving(lines: ArrivalLine[], items: TransferItem[], serials: TransferDetails["serials"]) {
+  return serials.flatMap((entry) => {
+    const arrived = lines.reduce((sum, line) => {
+      const own = items.some((item) => item.id === line.itemId && item.productId === entry.productId);
+      return own ? sum + (Number(line.quantity) || 0) + (Number(line.damaged) || 0) : sum;
+    }, 0);
+    const needed = Math.min(Math.floor(arrived), entry.options.length);
+    return needed > 0 ? [{ ...entry, needed }] : [];
+  });
+}
 
 /** Rules shared by the form and the API. */
 export function transferErrors(input: TransferInput, stock: TransferOptions["stock"]): TransferErrors {

@@ -2,7 +2,7 @@ import { Prisma } from "@/generated/prisma/client";
 import type { ProductUnit } from "@/generated/prisma/enums";
 import type { ApiMember } from "@/lib/core/member";
 import { dispatchCode } from "@/lib/dispatch";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { receiptCode } from "@/lib/receiving";
 import { transferCode } from "@/lib/transfer";
@@ -55,7 +55,7 @@ export async function listStock({ organizationId, timezone }: ApiMember, params:
       COUNT(*) FILTER (WHERE i.level = 'out')::int AS out, COUNT(*) FILTER (WHERE i.expiring)::int AS expiring
     ${from}`;
 
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const direction = params.get("dir") === "desc" ? sql`DESC` : sql`ASC`;
   const order = params.get("sort") === "available" ? sql`COALESCE(s.available, 0)` : sql`LOWER(i.name)`;
   const amount = (column: keyof Quantities) => sql`TRIM_SCALE(COALESCE(s.${Prisma.raw(`"${column}"`)}, 0))::text AS ${Prisma.raw(`"${column}"`)}`;
@@ -76,6 +76,11 @@ export async function listStock({ organizationId, timezone }: ApiMember, params:
     },
     _sum: { available: true },
   });
+  const binned = await prisma.stock.findMany({
+    where: { organizationId, productId: { in: rows.map(({ id }) => id) }, binId: { not: null }, ...(warehouse && { warehouseId: warehouse }) },
+    orderBy: { bin: { code: "asc" } },
+    select: { productId: true, warehouseId: true, bin: { select: { code: true } } },
+  });
   const names = await prisma.warehouse.findMany({ where: { organizationId, id: { in: places.map(({ warehouseId }) => warehouseId) } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
 
   return {
@@ -83,7 +88,13 @@ export async function listStock({ organizationId, timezone }: ApiMember, params:
       ...row,
       quantities: { available, reserved, damaged, quarantined, inTransit, expired },
       places: names.flatMap(({ id, name }) =>
-        places.filter((place) => place.productId === row.id && place.warehouseId === id).map((place) => ({ name, available: String(place._sum.available) })),
+        places
+          .filter((place) => place.productId === row.id && place.warehouseId === id)
+          .map((place) => ({
+            name,
+            available: String(place._sum.available),
+            bins: [...new Set(binned.filter((entry) => entry.productId === row.id && entry.warehouseId === id).map((entry) => entry.bin!.code))],
+          })),
       ),
     })),
     total,
@@ -105,7 +116,7 @@ export async function getStockDetails({ organizationId, timezone }: ApiMember, i
     prisma.stock.findMany({
       where: { organizationId, productId: id },
       orderBy: [{ warehouse: { name: "asc" } }, { expiryDate: "asc" }, { batchNumber: "asc" }],
-      include: { warehouse: { select: { name: true } } },
+      include: { warehouse: { select: { name: true } }, bin: { select: { code: true } } },
     }),
     prisma.stockMovement.findMany({
       where: { organizationId, productId: id },
@@ -140,6 +151,7 @@ export async function getStockDetails({ organizationId, timezone }: ApiMember, i
     rows: rows.map(({ row, expired, expiring, amounts }) => ({
       id: row.id,
       warehouse: row.warehouse.name,
+      bin: row.bin?.code ?? null,
       batchNumber: row.batchNumber,
       expiryDate: row.expiryDate?.toISOString() ?? null,
       expired,

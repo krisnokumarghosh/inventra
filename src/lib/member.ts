@@ -27,6 +27,26 @@ export const inviteErrors = (email: string, role: string, actor: MemberRole) => 
   return errors;
 };
 
+/** Making and changing custom roles is part of the paid plans. Ones already made keep working on any plan. */
+export const canUseCustomRoles = (plan: Plan) => plan !== "STARTER";
+export const CUSTOM_ROLE_PLAN_MESSAGE = "Custom roles come with the Growth and Scale plans.";
+export const MAX_ROLE_NAME = 40;
+
+export type CustomRoleInput = { name: string; baseRole: string; hiddenSections: string[]; readOnly: boolean };
+export type CustomRoleErrors = { name?: string; baseRole?: string };
+
+/** Nobody can base a role on Owner, and only the owner can base one on Admin: the same rule as giving roles. */
+export const customRoleErrors = ({ name, baseRole }: CustomRoleInput, actor: MemberRole) => {
+  const errors: CustomRoleErrors = {};
+  if (!name) errors.name = "Name the role.";
+  else if (name.length > MAX_ROLE_NAME) errors.name = `Use ${MAX_ROLE_NAME} characters or fewer.`;
+  if (!rolesFor(actor).includes(baseRole as MemberRole)) errors.baseRole = "Choose a role to start from.";
+  return errors;
+};
+
+export type CustomRoleRow = { id: string; name: string; baseRole: MemberRole; hiddenSections: string[]; readOnly: boolean; members: number; canManage: boolean };
+export type SaveRoleResult = { success: true } | { success: false; message: string; errors?: CustomRoleErrors };
+
 /** What someone asking to join may ask to be. Who can approve it still follows rolesFor. */
 export const JOIN_ROLES = rolesFor("OWNER");
 
@@ -49,9 +69,11 @@ export type DecisionResult = { success: true; emailed?: boolean } | { success: f
 export const isInviteToken = (token: string) => /^[\w-]{43}$/.test(token);
 
 export type MemberList = {
-  members: { id: string; name: string; email: string; role: MemberRole; status: MemberStatus; joinedAt: string; isYou: boolean; canManage: boolean }[];
+  members: { id: string; name: string; email: string; role: MemberRole; customRole: { id: string; name: string } | null; status: MemberStatus; joinedAt: string; isYou: boolean; canManage: boolean }[];
   invitations: { id: string; email: string; role: MemberRole; expiresAt: string; expired: boolean; canManage: boolean }[];
   requests: { id: string; name: string; email: string; role: MemberRole; askedAt: string; canManage: boolean }[];
+  customRoles: CustomRoleRow[];
+  canUseCustomRoles: boolean;
   /** Users counted against the plan. `limit` is null when there is none. */
   used: number;
   limit: number | null;
@@ -60,7 +82,7 @@ export type MemberList = {
   pages: number;
 };
 
-export type MemberChange = { action: "role"; role: MemberRole } | { action: "disable" | "enable" };
+export type MemberChange = { action: "role"; role: MemberRole } | { action: "customRole"; customRoleId: string } | { action: "disable" | "enable" };
 export type SaveMemberResult = { success: true; token?: string } | { success: false; message: string; errors?: { email?: string; role?: string } };
 
 export type Invite =

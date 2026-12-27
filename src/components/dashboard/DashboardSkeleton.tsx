@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import Bone from "@/components/ui/Bone";
 import { dashboardPath } from "@/lib/dashboard-menu";
+import { COUNT_EDITORS } from "@/lib/count";
 import { PRODUCT_EDITORS } from "@/lib/product";
 import { STOCK_EDITORS } from "@/lib/stock";
 import { SUPPLIER_EDITORS } from "@/lib/supplier";
@@ -17,6 +18,7 @@ const SECTIONS: Record<string, { list: Shape; details?: Shape; editors: MemberRo
   stock: { list: StockSkeleton, details: StockDetailsSkeleton, editors: STOCK_EDITORS, buttons: 1 },
   adjustments: { list: ListSkeleton, editors: STOCK_EDITORS, buttons: 1 },
   warehouses: { list: ListSkeleton, editors: WAREHOUSE_EDITORS, buttons: 1 },
+  counts: { list: ListSkeleton, editors: COUNT_EDITORS, buttons: 1 },
   suppliers: { list: ListSkeleton, details: SupplierDetailsSkeleton, editors: SUPPLIER_EDITORS, buttons: 1 },
 };
 

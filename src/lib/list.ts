@@ -11,10 +11,13 @@ export function listQuery(filter: Record<string, string>) {
 }
 
 export const PAGE_SIZE = 10;
+export const PAGE_SIZES = [PAGE_SIZE, 25, 50];
+export const PAGE_SIZE_COOKIE = "pageSize";
 
 /** The page asked for, kept between the first and the last one. */
-export function pageOf(requested: string | null, total: number) {
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+export function pageOf(requested: string | null, total: number, size = PAGE_SIZE) {
+  const take = PAGE_SIZES.includes(size) ? size : PAGE_SIZE;
+  const pages = Math.max(1, Math.ceil(total / take));
   const page = Math.min(pages, Math.max(1, Math.trunc(Number(requested)) || 1));
-  return { page, pages, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE };
+  return { page, pages, skip: (page - 1) * take, take };
 }

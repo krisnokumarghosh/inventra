@@ -1,11 +1,12 @@
 import { Prisma } from "@/generated/prisma/client";
 import { SIGNED_OUT, getApiMember, refuse, requireEditor, writeAudit } from "@/lib/core/member";
+import { moveSerials, serialNote } from "@/lib/core/serials";
 import { getTransfer, readTransferAction } from "@/lib/core/transfers";
 import { findMenuItem } from "@/lib/dashboard-menu";
 import { prisma } from "@/lib/prisma";
 import { thousandths } from "@/lib/receiving";
 import { todayIn } from "@/lib/stock";
-import { TRANSFER_ACTIONS, arrivalErrors, transferCode } from "@/lib/transfer";
+import { TRANSFER_ACTIONS, arrivalErrors, serialsArriving, transferCode } from "@/lib/transfer";
 
 const NOT_FOUND = "We could not find this transfer.";
 const MOVED_ON = "This transfer has changed in the meantime. Refresh the page and try again.";
@@ -32,7 +33,7 @@ class Rejected extends Error {
 /** Moves a transfer to its next step. Stock, history, status and audit entry change together or not at all. */
 export async function PATCH(request: Request, { params }: RouteContext<"/api/transfers/[id]">) {
   const { id } = await params;
-  const { action, lines } = await readTransferAction(request);
+  const { action, lines, serialIds } = await readTransferAction(request);
   if (!Object.hasOwn(TRANSFER_ACTIONS, action)) return refuse("Choose what to do with this transfer.", 400);
 
   const step = TRANSFER_ACTIONS[action];
@@ -145,13 +146,24 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/tra
             if (broken.gt(0)) await record(toWarehouseId, item, "DAMAGED", broken);
           }
 
+          // Under the product locks taken above. The named units now belong to the receiving warehouse.
+          const moved: string[] = [];
+          for (const { productId, product, options, needed } of serialsArriving(entered, details.items, details.serials)) {
+            const ids = options.map((option) => option.id).filter((value) => serialIds.includes(value));
+            if (ids.length !== needed) throw new Rejected(`Choose ${needed} serial ${needed === 1 ? "number" : "numbers"} for ${product}.`);
+            const serials = await moveSerials(db, { organizationId, productId, warehouseId: fromWarehouseId, ids, from: ["IN_STOCK"], data: { warehouseId: toWarehouseId } });
+            if (!serials) throw new Rejected(MOVED_ON);
+            moved.push(...serials);
+          }
+          if (moved.length !== serialIds.length) throw new Rejected("A chosen serial number is no longer on record. Refresh the page.");
+
           const complete = details.items.every((item) => {
             const line = entered.find(({ itemId }) => itemId === item.id);
             return thousandths(item.remaining) <= thousandths(line?.quantity ?? "") + thousandths(line?.damaged ?? "");
           });
           status = complete ? "RECEIVED" : "PARTIALLY_RECEIVED";
           const damagedLines = entered.filter(({ damaged }) => Number(damaged) > 0).length;
-          extra = `: ${entered.length} ${entered.length === 1 ? "line" : "lines"}${damagedLines > 0 ? `, damaged goods on ${damagedLines}` : ""}${complete ? ", everything arrived" : ""}`;
+          extra = `: ${entered.length} ${entered.length === 1 ? "line" : "lines"}${damagedLines > 0 ? `, damaged goods on ${damagedLines}` : ""}${complete ? ", everything arrived" : ""}${serialNote(moved)}`;
         }
 
         if (action === "close") {

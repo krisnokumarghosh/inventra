@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Package } from "lucide-react";
+import { Download, Package } from "lucide-react";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
@@ -12,6 +12,8 @@ import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { PRODUCT_FILTER, canEditProducts, canSeeCost, categoryOptions, formatMoney, unitOf, type Category, type ProductList } from "@/lib/product";
+import type { DisplaySettings } from "@/lib/settings";
+import { compactButtonClass } from "@/lib/styles";
 
 const STATUSES = [
   { value: "active", label: "Active" },
@@ -24,9 +26,10 @@ type ProductsPageProps = { role: MemberRole; searchParams: SearchParams };
 export default async function ProductsPage({ role, searchParams }: ProductsPageProps) {
   const { organization } = await requireRole(role);
   const filter = readFilter(PRODUCT_FILTER, searchParams);
-  const [{ products, total, page, pages }, categories] = await Promise.all([
+  const [{ products, total, page, pages }, categories, { defaultUnit }] = await Promise.all([
     serverFetch<ProductList>(`/api/products${listQuery(filter)}`),
     serverFetch<Category[]>("/api/categories"),
+    serverFetch<DisplaySettings>("/api/settings/display"),
   ]);
 
   const { currency } = organization;
@@ -38,7 +41,13 @@ export default async function ProductsPage({ role, searchParams }: ProductsPageP
   return (
     <>
       <DashboardPageHeader title="Products" description="Everything you sell.">
-        {canEdit && <ProductToolbar categories={categories} currency={currency} />}
+        <div className="flex flex-wrap justify-end gap-2">
+          {/* Downloads what the search and filters show, from all pages. */}
+          <a href={`/api/products/export${listQuery({ ...filter, page: "" })}`} download className={`${compactButtonClass.outline} inline-flex items-center gap-2`}>
+            <Download aria-hidden="true" className="size-4" /> Export CSV
+          </a>
+          {canEdit && <ProductToolbar categories={categories} currency={currency} defaultUnit={defaultUnit} />}
+        </div>
       </DashboardPageHeader>
 
       <section aria-label="Product list" className="mt-6 flex flex-1 flex-col">

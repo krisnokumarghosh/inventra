@@ -1,5 +1,5 @@
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { todayIn } from "@/lib/stock";
 import { averageCost, fifoValue, roundMoney, type CostEvent, type Valuation } from "@/lib/valuation";
@@ -12,11 +12,11 @@ export async function costEvents(organizationId: string) {
   const movements = await prisma.stockMovement.findMany({
     where: { organizationId },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: { id: true, productId: true, dispatchId: true, adjustmentId: true, transferId: true, quantity: true, unitCost: true, createdAt: true, transfer: { select: { status: true } } },
+    select: { id: true, productId: true, type: true, dispatchId: true, adjustmentId: true, transferId: true, quantity: true, unitCost: true, createdAt: true, transfer: { select: { status: true } } },
   });
 
   const groups = new Map<string, CostEvent & { productId: string; at: number }>();
-  for (const { id, productId, dispatchId, adjustmentId, transferId, quantity, unitCost, createdAt, transfer } of movements) {
+  for (const { id, productId, type, dispatchId, adjustmentId, transferId, quantity, unitCost, createdAt, transfer } of movements) {
     // Stock on the road is still owned. What was missing on arrival counts once the transfer is finished.
     if (transferId && transfer?.status !== "RECEIVED") continue;
     const group = transferId ?? adjustmentId;
@@ -25,7 +25,11 @@ export async function costEvents(organizationId: string) {
     if (event) {
       event.quantity += quantity.toNumber();
       event.at = createdAt.getTime();
-    } else groups.set(key, { productId, quantity: quantity.toNumber(), unitCost: unitCost.toNumber(), dispatchId, at: createdAt.getTime() });
+    } else {
+      // A RETURN movement is a customer's return when stock comes in (`dispatchId` is where it left), else goods sent back to a supplier.
+      const link = type !== "RETURN" ? { dispatchId } : quantity.gt(0) ? { returnOf: dispatchId } : { atCost: true };
+      groups.set(key, { productId, quantity: quantity.toNumber(), unitCost: unitCost.toNumber(), ...link, at: createdAt.getTime() });
+    }
   }
 
   const byProduct = new Map<string, CostEvent[]>();
@@ -86,7 +90,7 @@ export async function getValuation({ organizationId, timezone }: ApiMember, para
   const direction = params.get("dir") === "desc" ? -1 : 1;
   items.sort((a, b) => (sort === "fifo" || sort === "wac" ? (a[sort] - b[sort]) * direction : a.name.localeCompare(b.name) * (sort === "product" ? direction : 1)));
 
-  const { page, pages, skip, take } = pageOf(params.get("page"), items.length);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), items.length);
   const money = (value: number) => roundMoney(value).toFixed(2);
 
   return {
