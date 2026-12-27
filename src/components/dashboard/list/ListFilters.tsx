@@ -49,7 +49,7 @@ export default function ListFilters({ filter, label, placeholder, selects }: Lis
     <div role="search" className="flex flex-wrap items-center gap-2">
       {/* Leaving the box searches at once, so a link clicked next is not undone by the wait. */}
       <SearchField aria-label={label} value={search} onChange={handleSearch} onBlur={() => timer.current !== undefined && apply({ q: search.trim() })} className="min-w-56 flex-1">
-        <SearchField.Group className="h-10 rounded-lg border border-line bg-surface shadow-none">
+        <SearchField.Group className="h-10 rounded-lg border border-line bg-white shadow-none">
           {pending ? <Spinner size="sm" color="current" className="ml-3" /> : <SearchField.SearchIcon className="text-ink" />}
           <SearchField.Input placeholder={placeholder} className="text-sm font-medium text-ink placeholder:text-muted" />
           <SearchField.ClearButton />

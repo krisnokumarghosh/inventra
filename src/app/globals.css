@@ -1,22 +1,14 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
-
 @theme static {
   --color-ink: #17362e;
   --color-paper: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-raised: #ffffff;
-  --color-forest: #17362e;
-  --color-on-accent: #17362e;
   --color-muted: #5a7069;
   --color-mist: #ebebeb;
   --color-line: #d1d7d5;
 
   --color-green: #005a46;
-  --color-green-text: #005a46;
-  --color-green-border: #005a46;
   --color-green-50: #edf5f2;
   --color-green-100: #d3e6e0;
   --color-green-400: #267362;
@@ -31,7 +23,6 @@
   --color-sand: #eee3cb;
   --color-caramel: #c8924a;
   --color-caramel-700: #945a14;
-  --color-caramel-fill: #945a14;
 
   --color-danger: #c4291c;
   --color-danger-100: #fbdedb;
@@ -84,72 +75,8 @@
 
 /* HeroUI's own accents follow the theme. */
 :root {
-  color-scheme: light;
   --accent: var(--color-green);
   --focus: var(--color-ink);
-  --toast-shadow: 0 0.75rem 2rem rgb(23 54 46 / 0.14);
-}
-
-/* Deep emerald-forest dark palette: rich contrast while keeping signature brand hues intact. */
-.dark,
-[data-theme="dark"] {
-  color-scheme: dark;
-
-  --color-ink: #e8f2ee;
-  --color-paper: #0b1613;
-  --color-surface: #11221d;
-  --color-surface-raised: #172e27;
-  --color-forest: #132923;
-  --color-on-accent: #17362e;
-  --color-muted: #93afa6;
-  --color-mist: #1a2f29;
-  --color-line: #243f37;
-
-  --color-green-text: #5cd6b2;
-  --color-green-border: #329478;
-  --color-green-50: #132721;
-  --color-green-100: #1d3a31;
-  --color-green-400: #1b6d5a;
-
-  --color-yellow-100: #362e10;
-
-  --color-lime-100: #233312;
-  --color-lime-700: #b8e346;
-
-  --color-sand: #2a241b;
-  --color-caramel-700: #e5b067;
-
-  --color-danger: #ff7a70;
-  --color-danger-100: #3a1b19;
-
-  --accent: var(--color-green-text);
-  --focus: var(--color-yellow);
-  --toast-shadow: 0 0.75rem 2.25rem rgb(0 0 0 / 0.5);
-}
-
-/* Lift brand-green text and hover borders for WCAG contrast on dark surfaces while keeping bg-green deep. */
-:is(.dark, [data-theme="dark"]) .text-green,
-:is(.dark, [data-theme="dark"]) .hover\:text-green:hover {
-  color: var(--color-green-text);
-}
-
-:is(.dark, [data-theme="dark"]) .border-green,
-:is(.dark, [data-theme="dark"]) .hover\:border-green:hover {
-  border-color: var(--color-green-border);
-}
-
-/* Subtle cross-fade when switching themes via the View Transitions API. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 280ms;
-  animation-timing-function: var(--ease-ld);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.001ms !important;
-  }
 }
 
 /*
@@ -371,21 +298,12 @@
 
   ::selection {
     background-color: var(--color-yellow);
-<<<<<<< HEAD
-    color: var(--color-on-accent);
-=======
     color: var(--color-night);
->>>>>>> 066db9506cab37e3f38c2265815f49c32f0e95d4
   }
 
   :focus-visible {
-    outline: 2px solid var(--focus);
+    outline: 2px solid var(--color-ink);
     outline-offset: 3px;
-  }
-
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]) {
-    cursor: pointer;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -409,9 +327,9 @@
   display: block;
   border: 1px solid var(--color-line);
   border-radius: 1rem;
-  background: var(--color-surface-raised);
+  background: var(--color-paper);
   padding: 1rem 3rem 1rem 2.5rem;
-  box-shadow: var(--toast-shadow);
+  box-shadow: 0 0.75rem 2rem rgb(23 54 46 / 0.14);
 }
 
 .inventra-toasts .toast__indicator {

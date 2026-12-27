@@ -25,15 +25,10 @@ export default function PackButton({ order, base, dateFormat }: { order: ReadyOr
       <Button onPress={() => setOpen(true)} aria-label={`Pick and pack ${code}`} className={compactButtonClass.outline}>
         <PackageOpen aria-hidden="true" className="size-4" /> Pick and pack
       </Button>
-      <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-forest/65 backdrop-blur-[2px]">
+      <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-ink/60">
         <Modal.Container placement="center" scroll="inside">
-<<<<<<< HEAD
-          <Modal.Dialog className="w-full max-w-xl rounded-2xl! border border-line bg-surface-raised p-0 font-medium text-ink shadow-xl">
-            <PackForm order={order} base={base} onClose={() => setOpen(false)} />
-=======
           <Modal.Dialog className="w-full max-w-xl rounded-2xl! bg-paper p-0 font-medium text-ink">
             <PackForm order={order} base={base} dateFormat={dateFormat} onClose={() => setOpen(false)} />
->>>>>>> 066db9506cab37e3f38c2265815f49c32f0e95d4
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>

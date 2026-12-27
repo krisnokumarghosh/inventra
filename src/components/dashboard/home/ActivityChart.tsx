@@ -5,7 +5,7 @@ import { formatDay } from "@/lib/date";
 import { fillDays, type Overview } from "@/lib/overview";
 
 const SERIES = [
-  { key: "in", label: "Stock in", color: "var(--color-green-text)" },
+  { key: "in", label: "Stock in", color: "var(--color-green)" },
   { key: "out", label: "Stock out", color: "var(--color-caramel)" },
 ] as const;
 
@@ -52,7 +52,7 @@ export default function ActivityChart({ from, to, activity, dateFormat }: Pick<O
   }
 
   return (
-    <section aria-labelledby="activity-title" className="mt-4 rounded-xl border border-line bg-surface p-5 shadow-xs transition-colors duration-300 max-md:p-4">
+    <section aria-labelledby="activity-title" className="mt-4 rounded-xl border border-line p-5 shadow-xs max-md:p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="activity-title" className="font-bold">
@@ -60,32 +60,6 @@ export default function ActivityChart({ from, to, activity, dateFormat }: Pick<O
           </h2>
           <p className="mt-0.5 text-sm text-muted">Number of times stock was added or taken out, per day</p>
         </div>
-<<<<<<< HEAD
-        <ToggleButtonGroup
-          aria-label="Period"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={[String(range)]}
-          onSelectionChange={(keys) => {
-            setRange(Number([...keys][0]));
-            setActive(null);
-          }}
-          className="overflow-hidden rounded-lg border border-line max-md:w-full"
-        >
-          {RANGES.map(({ days: value, label, short }) => (
-            <ToggleButton
-              key={value}
-              id={String(value)}
-              aria-label={label}
-              className="h-8 min-w-0 cursor-pointer rounded-none border-l border-line bg-surface px-3.5 text-sm font-bold text-ink first:border-l-0 hover:bg-green-50 data-[selected=true]:bg-green-100 max-md:h-10 max-md:flex-1"
-            >
-              <span className="max-md:hidden">{label}</span>
-              <span className="md:hidden">{short}</span>
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-=======
->>>>>>> 066db9506cab37e3f38c2265815f49c32f0e95d4
       </div>
 
       <ul className="mt-4 flex gap-4 text-sm">
@@ -139,13 +113,13 @@ export default function ActivityChart({ from, to, activity, dateFormat }: Pick<O
                   <span
                     key={key}
                     aria-hidden="true"
-                    className="absolute size-2.5 -translate-1/2 rounded-full ring-2 ring-surface"
+                    className="absolute size-2.5 -translate-1/2 rounded-full ring-2 ring-white"
                     style={{ left: place(active), top: `${(1 - day[key] / top) * 100}%`, backgroundColor: color }}
                   />
                 ))}
                 <div
                   role="status"
-                  className={`pointer-events-none absolute top-0 z-10 rounded-lg border border-line bg-surface-raised px-3 py-2 text-sm whitespace-nowrap shadow-lg ${active > last / 2 ? "-translate-x-full -ml-3" : "ml-3"}`}
+                  className={`pointer-events-none absolute top-0 z-10 rounded-lg border border-line bg-white px-3 py-2 text-sm whitespace-nowrap shadow-md ${active > last / 2 ? "-translate-x-full -ml-3" : "ml-3"}`}
                   style={{ left: place(active) }}
                 >
                   <p className="text-muted">{formatDay(day.date, dateFormat)}</p>

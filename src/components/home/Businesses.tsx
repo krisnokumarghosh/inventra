@@ -16,9 +16,9 @@ export default function Businesses() {
           alt="Hands placing a bottle on a stocked pharmacy shelf"
           fill
           sizes="(max-width: 768px) 50vw, 20vw"
-          className="rounded-2xl object-cover ring-1 ring-line/50"
+          className="rounded-2xl object-cover"
         />
-        <span aria-hidden="true" className="absolute -bottom-12 left-6 grid size-32 place-items-center rounded-full bg-caramel text-white shadow-lg max-md:-bottom-6 max-md:left-2 max-md:size-18">
+        <span aria-hidden="true" className="absolute -bottom-12 left-6 grid size-32 place-items-center rounded-full bg-caramel text-white max-md:-bottom-6 max-md:left-2 max-md:size-18">
           <Boxes strokeWidth={1.5} className="size-14 max-md:size-8" />
         </span>
       </Tilt>
@@ -43,7 +43,7 @@ export default function Businesses() {
           alt="A warehouse worker holding a barcode scanner"
           fill
           sizes="(max-width: 768px) 50vw, 20vw"
-          className="rounded-2xl object-cover ring-1 ring-line/50"
+          className="rounded-2xl object-cover"
         />
       </Tilt>
     </section>

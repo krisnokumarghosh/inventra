@@ -89,18 +89,15 @@ export default async function DashboardHome({ role, searchParams }: { role: Memb
       <ul className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1 max-sm:gap-3">
         {cards.map(({ label, value, href, badge, Icon, title, text }) => (
           <li key={label}>
-            <Link
-              href={href}
-              className="group flex h-full flex-col rounded-xl border border-line bg-linear-to-t from-green-50 to-surface p-4 shadow-xs transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:border-green hover:shadow-md"
-            >
+            <Link href={href} className="flex h-full flex-col rounded-xl border border-line bg-linear-to-t from-green-50 to-white p-4 shadow-xs transition-colors duration-300 hover:border-green">
               <span className="flex min-h-6 items-center justify-between gap-2 text-sm text-muted">
                 {label}
-                {badge && <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-ink shadow-2xs">{badge}</span>}
+                {badge && <span className="rounded-full border border-line bg-white px-2 py-0.5 text-xs font-bold whitespace-nowrap text-ink">{badge}</span>}
               </span>
-              <span className="type-h3 mt-2 font-semibold tabular-nums">{value}</span>
+              <span className="type-h4 mt-1 font-semibold tabular-nums">{value}</span>
               <span className="mt-4 flex items-center gap-1.5 text-sm font-bold">
                 {title}
-                {Icon && <Icon aria-hidden="true" className="size-4 text-green transition-transform duration-300 group-hover:scale-110" />}
+                {Icon && <Icon aria-hidden="true" className="size-4 text-green" />}
               </span>
               <span className="text-sm text-muted">{text}</span>
             </Link>

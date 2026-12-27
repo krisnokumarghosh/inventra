@@ -28,7 +28,7 @@ export default function Testimonials() {
   return (
     <section id="customers" className="grid scroll-mt-20 grid-cols-12 items-center gap-x-4 gap-y-14 overflow-hidden px-10 py-28 max-md:px-4 max-md:py-16">
       <Tilt degrees={-4} className="col-span-4 col-start-2 max-md:col-span-12 max-md:mx-auto max-md:w-64">
-        <div className="relative aspect-4/5 overflow-hidden rounded-2xl ring-1 ring-line/50">
+        <div className="relative aspect-4/5 overflow-hidden rounded-2xl">
           <SlideImage slide={quote} previous={QUOTES[previous]} direction={direction} sizes="(max-width: 768px) 16rem, 33vw" />
         </div>
       </Tilt>

@@ -17,7 +17,7 @@ export default function Socials() {
           <Link
             href="#top"
             aria-label={`Inventra on ${name}`}
-            className="grid h-12 w-15 place-items-center shape-pill border border-current text-current no-underline transition-colors duration-300 hover:border-yellow hover:bg-yellow hover:text-on-accent"
+            className="grid h-12 w-15 place-items-center shape-pill border border-current text-current no-underline transition-colors duration-300 hover:border-yellow hover:bg-yellow hover:text-ink"
           >
             <Icon aria-hidden="true" className="size-4.5" />
           </Link>

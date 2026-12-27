@@ -14,10 +14,10 @@ export default function CallToAction() {
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="relative aspect-4/5 overflow-hidden rounded-2xl ring-1 ring-line/50">
+        <div className="relative aspect-4/5 overflow-hidden rounded-2xl">
           <Image src="/images/lummi/slider-1.avif" alt="A forklift between rows of pallets" fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover" />
         </div>
-        <div className="relative mt-24 aspect-4/5 overflow-hidden rounded-2xl ring-1 ring-line/50 max-md:mt-12">
+        <div className="relative mt-24 aspect-4/5 overflow-hidden rounded-2xl max-md:mt-12">
           <Image src="/images/lummi/slider-4.avif" alt="A labelled box on a pallet" fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover" />
         </div>
       </div>

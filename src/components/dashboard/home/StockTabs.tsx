@@ -23,7 +23,7 @@ export default function StockTabs({ tabs, base }: { tabs: Tab[]; base: string })
               <Tabs.Tab key={id} id={id} className="h-7.5 w-auto gap-1.5 rounded-md px-3 text-sm font-bold whitespace-nowrap text-muted data-[selected=true]:text-ink max-md:h-10 max-md:px-2.5">
                 {label}
                 {Boolean(count) && <span className="rounded-full bg-green-100 px-1.5 text-xs leading-5 text-ink tabular-nums">{count}</span>}
-                <Tabs.Indicator className="rounded-md bg-surface-raised shadow-xs" />
+                <Tabs.Indicator className="rounded-md bg-white" />
               </Tabs.Tab>
             ))}
           </Tabs.List>

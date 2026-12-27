@@ -19,9 +19,9 @@ export default function AdjustStock({ places, productId, main }: AdjustStockProp
       <Button onPress={() => setOpen(true)} className={main ? compactButtonClass.main : compactButtonClass.outline}>
         <SlidersHorizontal aria-hidden="true" className="size-4" /> Adjust stock
       </Button>
-      <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-forest/65 backdrop-blur-[2px]">
+      <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-ink/60">
         <Modal.Container placement="center" scroll="inside">
-          <Modal.Dialog className="w-full max-w-md rounded-2xl! border border-line bg-surface-raised p-0 font-medium text-ink shadow-xl">
+          <Modal.Dialog className="w-full max-w-md rounded-2xl! bg-paper p-0 font-medium text-ink">
             {places.length > 0 ? (
               <AdjustmentForm places={places} productId={productId} onClose={() => setOpen(false)} />
             ) : (

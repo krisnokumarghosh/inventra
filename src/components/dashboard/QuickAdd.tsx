@@ -35,7 +35,7 @@ export default function QuickAdd({ role, customRole, onNavigate }: QuickAddProps
       <Dropdown.Trigger className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg bg-green px-3 text-sm font-bold text-white transition-colors duration-300 hover:bg-green-400 aria-expanded:bg-green-400 max-lg:h-11 max-lg:text-base">
         <CirclePlus aria-hidden="true" className="size-4" /> Quick add
       </Dropdown.Trigger>
-      <Dropdown.Popover placement="bottom start" className="min-w-50 rounded-xl border border-line bg-surface-raised shadow-lg">
+      <Dropdown.Popover placement="bottom start" className="min-w-50 rounded-xl border border-line bg-white">
         <Dropdown.Menu
           aria-label="Quick add"
           className="p-1.5"

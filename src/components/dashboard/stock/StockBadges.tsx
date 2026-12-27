@@ -2,7 +2,7 @@ import type { StockLevel } from "@/lib/stock";
 
 const LEVELS: Record<StockLevel, { label: string; tone: string }> = {
   ok: { label: "In stock", tone: "bg-green-100 text-green" },
-  low: { label: "Low", tone: "bg-yellow text-on-accent" },
+  low: { label: "Low", tone: "bg-yellow text-ink" },
   out: { label: "Out of stock", tone: "bg-danger-100 text-danger" },
 };
 

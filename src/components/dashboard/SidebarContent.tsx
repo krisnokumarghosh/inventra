@@ -27,8 +27,8 @@ export default function SidebarContent({ organization, role, customRole, user, o
       href={href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      className={`flex h-8.5 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-300 max-lg:h-11 max-lg:text-base ${
-        active ? "bg-yellow font-bold text-on-accent shadow-2xs" : "hover:bg-green-100"
+      className={`flex h-8 items-center gap-2.5 rounded-lg px-3 text-sm transition-colors duration-300 max-lg:h-11 max-lg:text-base ${
+        active ? "bg-yellow font-bold" : "hover:bg-green-100"
       }`}
     >
       <Icon aria-hidden="true" className="size-4 shrink-0" />
@@ -38,19 +38,6 @@ export default function SidebarContent({ organization, role, customRole, user, o
 
   return (
     <>
-<<<<<<< HEAD
-      <div className="mb-3 flex items-center gap-2.5 rounded-xl border border-line/70 bg-surface/80 p-2 shadow-2xs">
-        <span
-          aria-hidden="true"
-          className={`grid size-8 shrink-0 place-items-center rounded-lg text-sm font-bold uppercase shadow-2xs ${textOnColor(organization.brandColor)}`}
-          style={{ backgroundColor: organization.brandColor }}
-        >
-          {organization.name.charAt(0)}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-sm leading-tight font-bold">{organization.name}</p>
-          <p className="text-xs leading-tight text-muted">{ROLE_LABELS[role]}</p>
-=======
       <div className="mb-3 flex items-center gap-2.5 px-2">
         {organization.logo ? (
           // The name is written right beside it, so the picture needs no words of its own.
@@ -67,7 +54,6 @@ export default function SidebarContent({ organization, role, customRole, user, o
         <div className="min-w-0">
           <p className="truncate text-sm leading-tight font-bold">{organization.name}</p>
           <p className="text-sm leading-tight text-muted">{customRole?.name ?? ROLE_LABELS[role]}</p>
->>>>>>> 066db9506cab37e3f38c2265815f49c32f0e95d4
         </div>
       </div>
 
@@ -77,7 +63,7 @@ export default function SidebarContent({ organization, role, customRole, user, o
         {link(home, "Dashboard", LayoutDashboard, pathname === home)}
         {menuFor(role, customRole?.hiddenSections).map((group) => (
           <section key={group.label} aria-label={group.label} className="mt-4">
-            <p className="px-3 pb-1 text-[11px] font-bold tracking-wider text-muted uppercase max-lg:text-xs">{group.label}</p>
+            <p className="px-3 pb-1 text-xs font-medium text-muted max-lg:text-sm">{group.label}</p>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const href = dashboardPath(role, item.slug);
@@ -88,7 +74,7 @@ export default function SidebarContent({ organization, role, customRole, user, o
         ))}
       </nav>
 
-      <div className="mt-2 flex items-center gap-2.5 border-t border-line/70 px-2 pt-3">
+      <div className="mt-2 flex items-center gap-2.5 px-2 pt-2">
         <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-green-100 text-sm font-bold text-green uppercase">
           {user.name.charAt(0)}
         </span>

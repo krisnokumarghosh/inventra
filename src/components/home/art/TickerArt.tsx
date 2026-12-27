@@ -16,7 +16,7 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
   },
   warehouse: {
     bg: "var(--color-caramel)",
-    ink: "var(--color-on-accent)",
+    ink: "var(--color-ink)",
     art: (
       <>
         <path d="M18 58 64 28l46 30v44H18V58Z" fill="currentColor" opacity=".22" />
@@ -27,7 +27,7 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
     ),
   },
   purchase: {
-    bg: "var(--color-forest)",
+    bg: "var(--color-ink)",
     ink: "#fff",
     art: (
       <>
@@ -44,13 +44,13 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
         />
         <path d="M44 42h40M44 58h40M44 74h22" stroke="currentColor" strokeWidth="4" />
         <circle cx="88" cy="86" r="20" fill="currentColor" />
-        <path d="m79 86 6 6 12-13" stroke="var(--color-forest)" strokeWidth="4" fill="none" />
+        <path d="m79 86 6 6 12-13" stroke="var(--color-ink)" strokeWidth="4" fill="none" />
       </>
     ),
   },
   fulfillment: {
     bg: "var(--color-lime)",
-    ink: "var(--color-on-accent)",
+    ink: "var(--color-ink)",
     art: (
       <>
         <path
@@ -71,7 +71,7 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
   },
   valuation: {
     bg: "var(--color-yellow)",
-    ink: "var(--color-on-accent)",
+    ink: "var(--color-ink)",
     art: (
       <>
         <ellipse cx="64" cy="38" rx="34" ry="13" fill="currentColor" opacity=".3" />
@@ -161,7 +161,7 @@ const TICKER_ICONS: Record<string, { bg: string; ink: string; art: ReactNode }> 
     ),
   },
   audit: {
-    bg: "var(--color-forest)",
+    bg: "var(--color-ink)",
     ink: "#fff",
     art: (
       <>

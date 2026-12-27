@@ -12,7 +12,7 @@ const OPTIONS = [
     title: "Create organization",
     description: "For business owners setting up Inventra for the first time.",
     points: ["Tell us about your business", "Set your currency and time zone", "Pick your brand color"],
-    tone: "bg-yellow text-on-accent",
+    tone: "bg-yellow",
     pill: "dark",
   },
   {
@@ -20,7 +20,7 @@ const OPTIONS = [
     title: "Join organization",
     description: "For team members whose business already uses Inventra.",
     points: ["Ask your admin for the organization ID", "Choose your role and send a request", "Start once an admin approves it"],
-    tone: "bg-sand text-ink border border-line/60",
+    tone: "bg-sand",
     pill: "white",
   },
 ] as const;
@@ -39,7 +39,7 @@ export default function OrganizationChoice({ request }: { request: MyJoinRequest
             <p className="mt-3 max-w-md">{option.description}</p>
             <ol className="mt-10 mb-8 flex flex-col gap-3">
               {option.points.map((point, i) => (
-                <li key={point} className="flex gap-4 border-t border-current/20 pt-3 font-bold">
+                <li key={point} className="flex gap-4 border-t border-ink/20 pt-3 font-bold">
                   <span aria-hidden="true">0{i + 1}</span>
                   {point}
                 </li>
