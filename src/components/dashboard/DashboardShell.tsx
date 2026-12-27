@@ -62,6 +62,7 @@ export default function DashboardShell({ planLabel, children, ...props }: Sideba
             {item && <span className="font-medium text-muted">{groupOf(section)} / </span>}
             {item?.label ?? "Dashboard"}
           </p>
+<<<<<<< HEAD
           <div className="ml-auto flex shrink-0 items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-bold shadow-2xs">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-green-text" />
@@ -69,6 +70,10 @@ export default function DashboardShell({ planLabel, children, ...props }: Sideba
             </span>
             <ThemeToggle variant="compact" />
           </div>
+=======
+          <span className="ml-auto shrink-0 rounded-full border border-line px-2.5 py-0.5 text-xs font-bold">{planLabel} plan</span>
+          <ThemeToggle className="size-8 max-lg:size-11" />
+>>>>>>> 066db9506cab37e3f38c2265815f49c32f0e95d4
         </header>
         <main id="content" className="flex min-w-0 flex-1 flex-col p-5 max-lg:p-4">
           {children}

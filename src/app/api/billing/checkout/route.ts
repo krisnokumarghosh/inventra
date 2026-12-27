@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
   const body: { plan?: unknown } | null = await request.json().catch(() => null);
   const plan = PLANS.find((value) => value === body?.plan);
-  if (!plan || !isUpgrade(member.plan, plan)) return refuse("Choose a bigger plan than your current one.", 400);
+  if (!plan || !isUpgrade(member.onTrial ? "STARTER" : member.plan, plan)) return refuse("Choose a bigger plan than your current one.", 400);
 
   const base = process.env.NEXT_PUBLIC_BASE_URL;
   const page = `${base}${dashboardPath("OWNER", "billing")}`;

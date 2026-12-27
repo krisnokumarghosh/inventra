@@ -19,7 +19,7 @@ const UNREACHABLE = "Could not reach the server. Check your connection and try a
 const rowButton = "size-9 min-w-0 cursor-pointer rounded-lg bg-transparent text-muted hover:bg-mist hover:text-ink data-[hovered=true]:bg-mist max-md:size-11";
 const roleOptions = (actor: MemberRole) => rolesFor(actor).map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 
-function Dialog({ isOpen, onClose, children }: { isOpen: boolean; onClose: () => void; children: React.ReactNode }) {
+export function Dialog({ isOpen, onClose, children }: { isOpen: boolean; onClose: () => void; children: React.ReactNode }) {
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()} isDismissable={false} className="bg-forest/65 backdrop-blur-[2px]">
       <Modal.Container placement="center" scroll="inside">
@@ -145,7 +145,7 @@ function InviteForm({ actor, onClose }: { actor: MemberRole; onClose: () => void
 }
 
 /** Change role, or turn access off and on. */
-export function MemberRowActions({ actor, member }: { actor: MemberRole; member: MemberList["members"][number] }) {
+export function MemberRowActions({ actor, member, customRoles }: { actor: MemberRole; member: MemberList["members"][number]; customRoles: MemberList["customRoles"] }) {
   const [open, setOpen] = useState<"role" | "status" | null>(null);
   const close = () => setOpen(null);
   const active = member.status === "ACTIVE";
@@ -160,7 +160,7 @@ export function MemberRowActions({ actor, member }: { actor: MemberRole; member:
       </Button>
 
       <Dialog isOpen={open === "role"} onClose={close}>
-        <RoleForm actor={actor} member={member} onClose={close} />
+        <RoleForm actor={actor} member={member} customRoles={customRoles} onClose={close} />
       </Dialog>
       <StatusDialog
         isOpen={open === "status"}
@@ -176,8 +176,13 @@ export function MemberRowActions({ actor, member }: { actor: MemberRole; member:
   );
 }
 
-function RoleForm({ actor, member, onClose }: { actor: MemberRole; member: MemberList["members"][number]; onClose: () => void }) {
-  const [role, setRole] = useState<string>(member.role);
+type RoleFormProps = { actor: MemberRole; member: MemberList["members"][number]; customRoles: MemberList["customRoles"]; onClose: () => void };
+
+function RoleForm({ actor, member, customRoles, onClose }: RoleFormProps) {
+  // A built-in role is its own value. A custom one is "custom:" and its id.
+  const current: string = member.customRole ? `custom:${member.customRole.id}` : member.role;
+  const [role, setRole] = useState(current);
+  const options = [...roleOptions(actor), ...customRoles.filter(({ canManage }) => canManage).map(({ id, name }) => ({ value: `custom:${id}`, label: name }))];
   const [formError, setFormError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -185,9 +190,10 @@ function RoleForm({ actor, member, onClose }: { actor: MemberRole; member: Membe
     setPending(true);
     setFormError("");
     try {
-      const result = await changeMember(member.id, { action: "role", role: role as MemberRole });
+      const [, customRoleId] = role.split(":");
+      const result = await changeMember(member.id, customRoleId ? { action: "customRole", customRoleId } : { action: "role", role: role as MemberRole });
       if (result.success) {
-        successToast(`${member.name} is now ${ROLE_LABELS[role as MemberRole]}.`);
+        successToast(`${member.name} is now ${options.find(({ value }) => value === role)?.label}.`);
         return onClose();
       }
       setFormError(result.message);
@@ -201,7 +207,7 @@ function RoleForm({ actor, member, onClose }: { actor: MemberRole; member: Membe
     <div className="space-y-4">
       <Modal.Heading className="type-large font-bold text-ink">Role of {member.name}</Modal.Heading>
       <p className="text-sm text-muted">The new role decides what they can open, from their next click.</p>
-      <Dropdown compact name="memberRole" label="Role" value={role} placeholder="Choose a role" options={roleOptions(actor)} onChange={setRole} />
+      <Dropdown compact name="memberRole" label="Role" value={role} placeholder="Choose a role" options={options} onChange={setRole} />
       {formError && (
         <p role="alert" className="rounded-lg bg-danger-100 px-3 py-2 text-sm text-danger">
           {formError}
@@ -211,7 +217,7 @@ function RoleForm({ actor, member, onClose }: { actor: MemberRole; member: Membe
         <Button isDisabled={pending} onPress={onClose} className={compactButtonClass.plain}>
           Cancel
         </Button>
-        <Button isPending={pending} isDisabled={role === member.role} onPress={save} className={compactButtonClass.main}>
+        <Button isPending={pending} isDisabled={role === current} onPress={save} className={compactButtonClass.main}>
           {pending ? "Saving…" : "Change role"}
         </Button>
       </div>

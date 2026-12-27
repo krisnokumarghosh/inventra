@@ -1,6 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { PAYABLE_ORDER_STATUSES, isPaymentMethod, moneyText, type PaymentInput, type PaymentList, type PaymentOptions, type PaymentRow } from "@/lib/payment";
 import { orderCode } from "@/lib/purchase-order";
@@ -12,13 +12,14 @@ const centsOfDecimal = (value: Prisma.Decimal) => BigInt(value.mul(100).toFixed(
 
 export type Ledger = { goods: bigint; paid: bigint };
 
-/** What is still owed: goods received at the order price, minus payments not voided. */
+/** What is still owed: goods received and kept, at the order price, minus payments not voided. Below zero is a credit. */
 export const owedOf = (entry: Ledger | undefined) => (entry ? entry.goods - entry.paid : BigInt(0));
 
 /**
  * Per supplier: the value of goods received and the total paid (voided payments do not count).
  * Received = quantity received plus damaged, the same as "received" on the order page, at each order line's price.
- * Each line is rounded to cents before adding up. Pass `db` inside a transaction.
+ * Goods sent back are taken off at the same price. Each order line is rounded to cents before adding up,
+ * so sending everything back leaves exactly nothing. Pass `db` inside a transaction.
  */
 export async function ledgerOf(organizationId: string, db: Db = prisma, supplierId?: string) {
   const onlySupplier = supplierId ? Prisma.sql`AND po."supplierId" = ${supplierId}` : Prisma.empty;
@@ -33,6 +34,19 @@ export async function ledgerOf(organizationId: string, db: Db = prisma, supplier
     ) received
     JOIN purchase_order po ON po.id = received."purchaseOrderId"
     JOIN purchase_order_item poi ON poi."purchaseOrderId" = received."purchaseOrderId" AND poi."productId" = received."productId"
+    WHERE po."organizationId" = ${organizationId} ${onlySupplier}
+    GROUP BY po."supplierId"`;
+
+  const returned = await db.$queryRaw<{ supplierId: string; goods: Prisma.Decimal }[]>`
+    SELECT po."supplierId", SUM(ROUND(back.quantity * back."unitCost", 2)) AS goods
+    FROM (
+      SELECT pr."purchaseOrderId", pri."productId", pri."unitCost", SUM(pri.quantity) AS quantity
+      FROM purchase_return_item pri
+      JOIN purchase_return pr ON pr.id = pri."returnId"
+      WHERE pr."organizationId" = ${organizationId}
+      GROUP BY pr."purchaseOrderId", pri."productId", pri."unitCost"
+    ) back
+    JOIN purchase_order po ON po.id = back."purchaseOrderId"
     WHERE po."organizationId" = ${organizationId} ${onlySupplier}
     GROUP BY po."supplierId"`;
 
@@ -52,6 +66,7 @@ export async function ledgerOf(organizationId: string, db: Db = prisma, supplier
     return found;
   };
   for (const row of goods) entry(row.supplierId).goods = centsOfDecimal(row.goods);
+  for (const row of returned) entry(row.supplierId).goods -= centsOfDecimal(row.goods);
   for (const row of paid) entry(row.supplierId).paid = centsOfDecimal(row._sum.amount ?? new Prisma.Decimal(0));
   return ledger;
 }
@@ -116,7 +131,7 @@ export async function listPayments({ organizationId }: ApiMember, params: URLSea
           : [{ paidOn: "desc" }, ...tieBreak];
 
   const total = await prisma.supplierPayment.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const rows = await prisma.supplierPayment.findMany({
     where,
     orderBy,

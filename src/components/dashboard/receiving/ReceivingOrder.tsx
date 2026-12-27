@@ -5,13 +5,14 @@ import { CELL } from "@/components/dashboard/list/ListPieces";
 import ProductImage from "@/components/dashboard/products/ProductImage";
 import ReceiveForm from "@/components/dashboard/receiving/ReceiveForm";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { unitOf } from "@/lib/product";
 import { ORDER_STATUS, orderCode } from "@/lib/purchase-order";
 import { canReceive, receiptCode, type ReceivingDetails } from "@/lib/receiving";
-import { formatDay, formatQuantity } from "@/lib/stock";
+import { formatQuantity } from "@/lib/stock";
 
 /** One order from the warehouse's side: what is still to come, the form to book it in, and earlier deliveries. */
 export default async function ReceivingOrder({ role, id }: { role: MemberRole; id: string }) {
@@ -19,8 +20,8 @@ export default async function ReceivingOrder({ role, id }: { role: MemberRole; i
   const { order, lines, warehouses, receipts, today } = await serverFetch<ReceivingDetails>(`/api/receiving/${encodeURIComponent(id)}`);
 
   const open = order.status === "ORDERED" || order.status === "PARTIALLY_RECEIVED";
-  const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: organization.timezone });
-  const expected = order.expectedDate ? ` · expected ${formatDay(order.expectedDate)}` : "";
+  const { moment, day } = await organizationDates(organization.timezone);
+  const expected = order.expectedDate ? ` · expected ${day(order.expectedDate)}` : "";
 
   return (
     <>
@@ -84,7 +85,7 @@ export default async function ReceivingOrder({ role, id }: { role: MemberRole; i
                   {receiptCode(receipt.number)} into {receipt.warehouse}
                 </p>
                 <p className="text-muted">
-                  {receipt.user} · <time dateTime={receipt.createdAt}>{date.format(new Date(receipt.createdAt))}</time>
+                  {receipt.user} · <time dateTime={receipt.createdAt}>{moment(receipt.createdAt)}</time>
                 </p>
                 <ul className="mt-1">
                   {receipt.items.map((item) => (

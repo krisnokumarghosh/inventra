@@ -1,7 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { QuotationStatus } from "@/generated/prisma/enums";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { totalOf } from "@/lib/purchase-order";
 import { QUOTATION_STATUS, isExpired, quotationCode, type QuotationComparison, type QuotationDetails, type QuotationInput, type QuotationList, type QuotationOptions } from "@/lib/quotation";
@@ -27,7 +27,7 @@ export async function listQuotations({ organizationId, timezone }: ApiMember, pa
   };
 
   const total = await prisma.quotation.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
 
   const sort = params.get("sort");
   const dir = params.get("dir") === "desc" ? "desc" : "asc";

@@ -6,18 +6,19 @@ import ProductImage from "@/components/dashboard/products/ProductImage";
 import ArrivalForm from "@/components/dashboard/transfers/ArrivalForm";
 import { TransferActions } from "@/components/dashboard/transfers/TransferActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { unitOf } from "@/lib/product";
-import { formatDay, formatQuantity } from "@/lib/stock";
+import { formatQuantity } from "@/lib/stock";
 import { TRANSFER_ACTIONS, TRANSFER_STATUS, canMoveStock, transferCode, type TransferDetails } from "@/lib/transfer";
 
 export default async function TransferView({ role, id }: { role: MemberRole; id: string }) {
   const { organization } = await requireRole(role);
-  const { transfer, items, history } = await serverFetch<TransferDetails>(`/api/transfers/${encodeURIComponent(id)}`);
+  const { transfer, items, serials, history } = await serverFetch<TransferDetails>(`/api/transfers/${encodeURIComponent(id)}`);
 
-  const moment = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: organization.timezone });
+  const { moment, day } = await organizationDates(organization.timezone);
   const arriving = canMoveStock(role) && TRANSFER_ACTIONS.receive.from.includes(transfer.status);
   const missing = items.some((item) => Number(item.missing) > 0);
   const amounts = [
@@ -37,7 +38,7 @@ export default async function TransferView({ role, id }: { role: MemberRole; id:
       </DashboardPageHeader>
 
       <p className="mt-4 text-sm text-muted">
-        Requested by {transfer.requestedBy} · {moment.format(new Date(transfer.createdAt))}
+        Requested by {transfer.requestedBy} · {moment(transfer.createdAt)}
       </p>
       {transfer.note && <p className="mt-1 text-sm whitespace-pre-line wrap-anywhere">{transfer.note}</p>}
 
@@ -66,7 +67,7 @@ export default async function TransferView({ role, id }: { role: MemberRole; id:
                       <p className="wrap-anywhere text-muted">
                         {item.sku} · {unitOf(item.unit).note}
                         {item.batchNumber && ` · batch ${item.batchNumber}`}
-                        {item.expiryDate && `, expires ${formatDay(item.expiryDate)}`}
+                        {item.expiryDate && `, expires ${day(item.expiryDate)}`}
                       </p>
                     </div>
                   </div>
@@ -82,7 +83,7 @@ export default async function TransferView({ role, id }: { role: MemberRole; id:
         </table>
       </section>
 
-      {arriving && <ArrivalForm key={items.map((item) => item.remaining).join()} id={transfer.id} to={transfer.to} items={items} />}
+      {arriving && <ArrivalForm key={items.map((item) => item.remaining).join()} id={transfer.id} to={transfer.to} items={items} serials={serials} />}
 
       <section className="mt-6 text-sm">
         <h2 className="font-bold">History</h2>
@@ -91,7 +92,7 @@ export default async function TransferView({ role, id }: { role: MemberRole; id:
             <li key={entry.id} className="py-3">
               <p className="wrap-anywhere">{entry.summary}</p>
               <p className="text-muted">
-                {entry.user} · {moment.format(new Date(entry.createdAt))}
+                {entry.user} · {moment(entry.createdAt)}
               </p>
             </li>
           ))}

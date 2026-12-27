@@ -1,5 +1,9 @@
-import type { AdjustmentKind, AdjustmentReason, ProductUnit, StockCondition } from "@/generated/prisma/enums";
+import type { AdjustmentKind, AdjustmentReason, MemberRole, ProductUnit, StockCondition } from "@/generated/prisma/enums";
+import type { SerialOption } from "@/lib/serial";
 import { quantityError } from "@/lib/stock";
+
+/** They decide requests and cycle counts. Their own corrections never wait for approval. */
+export const canApproveStock = (role: MemberRole) => role === "OWNER" || role === "ADMIN";
 
 export const CONDITIONS: StockCondition[] = ["AVAILABLE", "DAMAGED", "QUARANTINED"];
 
@@ -35,6 +39,8 @@ export type StockPlace = {
   batchNumber: string;
   expired: boolean;
   amounts: Record<StockCondition, string>;
+  /** Serial numbers of this product on record in that warehouse. A removal can name them. */
+  serials: SerialOption[];
 };
 
 export type AdjustmentInput = {
@@ -50,10 +56,17 @@ export type AdjustmentInput = {
   note: string;
   /** What the person saw on screen. When the stock is different by now, nothing is changed. */
   expected: string;
+  /** Only for a removal: the serial numbers that are gone. They are optional. */
+  serialIds?: string[];
 };
 
 export type AdjustmentErrors = Partial<Record<keyof AdjustmentInput, string>>;
-export type AdjustResult = { success: true } | { success: false; message: string; errors?: AdjustmentErrors };
+/** A correction waiting for an owner or admin. `mine` requests cannot be approved by the reader. */
+export type PendingAdjustment = { id: string; summary: string; reason: AdjustmentReason; note: string | null; requestedBy: string; mine: boolean; createdAt: string };
+export type PendingAdjustments = { requests: PendingAdjustment[]; total: number };
+
+/** `pending` means it was saved as a request, so the stock has not changed yet. */
+export type AdjustResult = { success: true; pending?: boolean } | { success: false; message: string; errors?: AdjustmentErrors };
 
 export type Adjustment = {
   id: string;
@@ -96,6 +109,7 @@ export function adjustmentErrors(input: AdjustmentInput, place?: { unit: Product
     if (kind !== "COUNT" && amount > current) errors.quantity = "This is more than there is.";
   }
 
+  if (kind === "REMOVAL" && !problem && (input.serialIds?.length ?? 0) > Number(input.quantity)) errors.serialIds = "More serial numbers are ticked than units removed.";
   if (!(KINDS[kind].reasons as string[]).includes(reason)) errors.reason = "Choose a reason.";
   if (reason === "OTHER" && !note.trim()) errors.note = "Write what happened.";
   else if (note.trim().length > 200) errors.note = "Use 200 characters or fewer.";

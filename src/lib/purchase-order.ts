@@ -45,6 +45,21 @@ export function totalOf(lines: { quantity: string; price: string }[]) {
   return `${cents / BigInt(100)}.${String(cents % BigInt(100)).padStart(2, "0")}`;
 }
 
+/** Sales tax on an order, added on top of its line total. */
+export type OrderTax = { rate: string; amount: string; total: string };
+
+/**
+ * The line prices are before tax. Tax is the line total × the organization's current rate, rounded half up to 2 decimals.
+ * It is only shown: it is not stored on the order and does not change product cost or COGS. Null when the rate is 0.
+ */
+export function taxOf(subtotal: string, rate: string): OrderTax | null {
+  if (Number(rate) === 0) return null;
+  const cents = lineCents("1", subtotal);
+  const amount = (cents * lineCents("1", rate) + BigInt(5000)) / BigInt(10000);
+  const money = (value: bigint) => `${value / BigInt(100)}.${String(value % BigInt(100)).padStart(2, "0")}`;
+  return { rate, amount: money(amount), total: money(cents + amount) };
+}
+
 export type PurchaseOrderList = {
   orders: { id: string; number: number; supplier: string; status: PurchaseOrderStatus; expectedDate: string | null; createdAt: string; lines: number; total: string }[];
   total: number;
@@ -63,11 +78,15 @@ export type PurchaseOrderDetails = {
     createdBy: string;
     createdAt: string;
     orderedAt: string | null;
+    /** Of the lines, before tax. */
     total: string;
+    tax: OrderTax | null;
   };
   /** `received` counts damaged goods too: they were delivered. */
   items: { productId: string; name: string; sku: string; image: string | null; unit: ProductUnit; quantity: string; received: string; price: string; total: string }[];
   history: { id: string; summary: string; createdAt: string; user: string }[];
+  /** Goods sent back to the supplier. Empty for roles that may not see returns. */
+  returns: { id: string; number: number; createdAt: string }[];
 };
 
 /** Active suppliers and what each one sells, for the order form. */

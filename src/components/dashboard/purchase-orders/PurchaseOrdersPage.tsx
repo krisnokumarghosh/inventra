@@ -6,19 +6,21 @@ import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/compone
 import { NewPurchaseOrder } from "@/components/dashboard/purchase-orders/PurchaseOrderActions";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { serverFetch } from "@/lib/core/server";
+import { formatDay } from "@/lib/date";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { formatMoney } from "@/lib/product";
 import { ORDER_STATUS, PURCHASE_ORDER_FILTER, canEditPurchaseOrders, orderCode, type PurchaseOrderList } from "@/lib/purchase-order";
-import { formatDay, todayIn } from "@/lib/stock";
+import type { DisplaySettings } from "@/lib/settings";
+import { todayIn } from "@/lib/stock";
 
 const STATUSES = [{ value: "all", label: "All statuses" }, ...Object.entries(ORDER_STATUS).map(([value, { label }]) => ({ value, label }))];
 
 export default async function PurchaseOrdersPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
   const { organization } = await requireRole(role);
   const filter = readFilter(PURCHASE_ORDER_FILTER, searchParams);
-  const { orders, total, page, pages } = await serverFetch<PurchaseOrderList>(`/api/purchase-orders${listQuery(filter)}`);
+  const [{ orders, total, page, pages }, { dateFormat, taxRate }] = await Promise.all([serverFetch<PurchaseOrderList>(`/api/purchase-orders${listQuery(filter)}`), serverFetch<DisplaySettings>("/api/settings/display")]);
 
   const { currency, timezone } = organization;
   const canEdit = canEditPurchaseOrders(role);
@@ -27,7 +29,7 @@ export default async function PurchaseOrdersPage({ role, searchParams }: { role:
 
   return (
     <>
-      <DashboardPageHeader title="Purchase orders" description="What you have ordered from your suppliers.">
+      <DashboardPageHeader title="Purchase orders" description={`What you have ordered from your suppliers.${Number(taxRate) > 0 ? " Totals in the list are before tax." : ""}`}>
         {canEdit && <NewPurchaseOrder currency={currency} today={todayIn(timezone)} base={base} />}
       </DashboardPageHeader>
 
@@ -72,7 +74,7 @@ export default async function PurchaseOrdersPage({ role, searchParams }: { role:
                       <p className="wrap-anywhere md:hidden">{order.supplier}</p>
                     </td>
                     <td className={`${CELL} wrap-anywhere max-md:hidden`}>{order.supplier}</td>
-                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{order.expectedDate ? formatDay(order.expectedDate) : <span className="text-muted">Not set</span>}</td>
+                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{order.expectedDate ? formatDay(order.expectedDate, dateFormat) : <span className="text-muted">Not set</span>}</td>
                     <td className={CELL}>
                       <span className={`inline-block rounded-full px-2 py-0.5 font-bold ${status.className}`}>{status.label}</span>
                     </td>

@@ -3,7 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { ROLE_LABELS } from "@/lib/dashboard-menu";
 import type { ApiMember } from "@/lib/core/member";
 import { pageOf } from "@/lib/list";
-import { USER_LIMITS, canManageRole, type MemberList } from "@/lib/member";
+import { USER_LIMITS, canManageRole, canUseCustomRoles, type MemberList } from "@/lib/member";
 import { prisma } from "@/lib/prisma";
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -42,11 +42,12 @@ export async function listMembers({ organizationId, userId, role: actor, plan }:
   const orderBy: Prisma.MemberOrderByWithRelationInput =
     sort === "name" ? { user: { name: direction } } : sort === "role" ? { role: direction } : { createdAt: sort === "joined" ? direction : "asc" };
 
-  const [members, invitations, used, requests] = await Promise.all([
-    prisma.member.findMany({ where, orderBy: [orderBy, { id: "asc" }], skip, take, include: { user: { select: { name: true, email: true } } } }),
+  const [members, invitations, used, requests, customRoles] = await Promise.all([
+    prisma.member.findMany({ where, orderBy: [orderBy, { id: "asc" }], skip, take, include: { user: { select: { name: true, email: true } }, customRole: { select: { id: true, name: true } } } }),
     prisma.invitation.findMany({ where: { organizationId }, orderBy: { createdAt: "desc" } }),
     usersUsed(organizationId),
     prisma.joinRequest.findMany({ where: { organizationId, rejectedAt: null }, orderBy: { createdAt: "asc" }, include: { user: { select: { name: true, email: true } } } }),
+    prisma.customRole.findMany({ where: { organizationId }, orderBy: { name: "asc" }, include: { _count: { select: { members: true } } } }),
   ]);
 
   return {
@@ -55,6 +56,7 @@ export async function listMembers({ organizationId, userId, role: actor, plan }:
       name: member.user.name,
       email: member.user.email,
       role: member.role,
+      customRole: member.customRole,
       status: member.status,
       joinedAt: member.createdAt.toISOString(),
       isYou: member.userId === userId,
@@ -69,6 +71,16 @@ export async function listMembers({ organizationId, userId, role: actor, plan }:
       canManage: canManageRole(actor, role),
     })),
     requests: requests.map(({ id, role, createdAt, user }) => ({ id, name: user.name, email: user.email, role, askedAt: createdAt.toISOString(), canManage: canManageRole(actor, role) })),
+    customRoles: customRoles.map(({ id, name, baseRole, hiddenSections, readOnly, _count }) => ({
+      id,
+      name,
+      baseRole,
+      hiddenSections,
+      readOnly,
+      members: _count.members,
+      canManage: canManageRole(actor, baseRole),
+    })),
+    canUseCustomRoles: canUseCustomRoles(plan),
     used,
     limit: Number.isFinite(USER_LIMITS[plan]) ? USER_LIMITS[plan] : null,
     total,

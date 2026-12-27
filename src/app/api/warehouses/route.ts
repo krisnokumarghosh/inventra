@@ -3,7 +3,7 @@ import { SIGNED_OUT, getApiMember, refuse, requireEditor, writeAudit } from "@/l
 import { isDuplicate } from "@/lib/core/products";
 import { findWarehouseErrors, hasRoomForWarehouse, readWarehouseInput } from "@/lib/core/warehouses";
 import { findMenuItem } from "@/lib/dashboard-menu";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { canEditWarehouses, limitMessage, type WarehouseList } from "@/lib/warehouse";
 
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   };
 
   const [total, activeCount] = await Promise.all([prisma.warehouse.count({ where }), prisma.warehouse.count({ where: { organizationId, status: "ACTIVE" } })]);
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const rows = await prisma.warehouse.findMany({
     where,
     orderBy: [{ name: params.get("dir") === "desc" ? "desc" : "asc" }, { id: "asc" }],

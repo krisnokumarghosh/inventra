@@ -5,6 +5,7 @@ import PrintOnLoad from "@/components/dashboard/reports/PrintOnLoad";
 import ReportTable from "@/components/dashboard/reports/ReportTables";
 import { EmptyList, ListFooter } from "@/components/dashboard/list/ListPieces";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
@@ -28,6 +29,7 @@ export default async function ReportsPage({ role, searchParams }: { role: Member
   const dated = kind !== "stock";
   const printing = filter.view === "print";
   const today = todayIn(timezone);
+  const { day } = await organizationDates(timezone);
   const base = dashboardPath(role, "reports");
 
   const range = readRange(filter.from || null, filter.to || null, today);
@@ -142,7 +144,7 @@ export default async function ReportsPage({ role, searchParams }: { role: Member
               <EmptyList icon={ChartColumn} title={emptyTitle} text={EMPTY[kind]} />
             ) : (
               <>
-                <ReportTable result={result} currency={currency} />
+                <ReportTable result={result} currency={currency} day={day} />
                 {printing ? (
                   <p className="mt-4 text-sm">
                     {result.rows.length} of {result.total.toLocaleString("en")} {result.total === 1 ? "row" : "rows"}

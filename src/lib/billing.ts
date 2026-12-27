@@ -31,6 +31,7 @@ export type BillingPlan = {
 export type BillingView = {
   plan: Plan;
   planName: string;
+  onTrial?: boolean;
   users: { used: number; limit: number | null };
   warehouses: { used: number; limit: number | null };
   plans: BillingPlan[];
@@ -53,3 +54,6 @@ export function billingView(plan: Plan, usersUsed: number, warehousesUsed: numbe
     })),
   };
 }
+
+/** Whole days until a free trial ends, counting today. */
+export const trialDaysLeft = (endsAt: string | Date) => Math.max(1, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 86_400_000));

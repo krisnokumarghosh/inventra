@@ -1,10 +1,9 @@
 import { Prisma } from "@/generated/prisma/client";
-import type { BusinessType } from "@/generated/prisma/enums";
+import type { BusinessType, ProductUnit } from "@/generated/prisma/enums";
 import { SIGNED_OUT, getApiMember, refuse, requireEditor, writeAudit } from "@/lib/core/member";
-import { isCurrencyLocked, readSettings } from "@/lib/core/settings";
-import { organizationErrors, type OrganizationInput } from "@/lib/organization";
+import { SETTINGS_SELECT, isCurrencyLocked, readSettings, toSettingsInput } from "@/lib/core/settings";
 import { prisma } from "@/lib/prisma";
-import { CURRENCY_LOCK_REASON, SETTINGS_FIELD_LABELS, canEditSettings, changedFields } from "@/lib/settings";
+import { CURRENCY_LOCK_REASON, SETTINGS_FIELD_LABELS, canEditSettings, changedFields, settingsErrors, type SettingsInput } from "@/lib/settings";
 
 /** Thrown to undo everything done so far. */
 class Rejected extends Error {}
@@ -29,20 +28,29 @@ export async function PATCH(request: Request) {
 
   const { organizationId, userId } = member;
   const body: Record<string, unknown> | null = await request.json().catch(() => null);
-  const text = (field: keyof OrganizationInput) => {
+  const text = (field: keyof SettingsInput) => {
     const value = body?.[field];
     return typeof value === "string" ? value.trim() : "";
   };
-  const input: OrganizationInput = {
+  /** "07.50" and "7.5" are the same rate. Anything that is not a number is left for the check to refuse. */
+  const percent = (field: keyof SettingsInput) => (/^\d+(\.\d{1,2})?$/.test(text(field)) ? String(Number(text(field))) : text(field));
+  const input: SettingsInput = {
     name: text("name"),
     businessType: text("businessType"),
     email: text("email").toLowerCase(),
     currency: text("currency"),
     timezone: text("timezone"),
     brandColor: text("brandColor").toLowerCase(),
+    dateFormat: text("dateFormat"),
+    taxRate: percent("taxRate"),
+    defaultUnit: text("defaultUnit") as SettingsInput["defaultUnit"],
+    holdingRate: percent("holdingRate"),
+    adjustmentApproval: body?.adjustmentApproval === true,
   };
 
-  const errors = organizationErrors(input);
+  // A switch left out of the request must not turn approval off.
+  if (typeof body?.adjustmentApproval !== "boolean") return refuse("Check the highlighted fields.", 400);
+  const errors = settingsErrors(input);
   if (Object.keys(errors).length > 0) return refuse("Check the highlighted fields.", 400, errors);
 
   try {
@@ -56,11 +64,11 @@ export async function PATCH(request: Request) {
 
       const current = await db.organization.findUnique({
         where: { id: organizationId },
-        select: { name: true, businessType: true, email: true, currency: true, timezone: true, brandColor: true },
+        select: SETTINGS_SELECT,
       });
       if (!current) throw new Rejected("We could not find this organization.");
 
-      const fields = changedFields(current, input);
+      const fields = changedFields(toSettingsInput(current), input);
       if (fields.length === 0) return;
 
       // Old amounts would be relabelled without conversion, so the currency stays once anything uses it.
@@ -68,7 +76,7 @@ export async function PATCH(request: Request) {
 
       await db.organization.update({
         where: { id: organizationId },
-        data: { ...input, businessType: input.businessType as BusinessType },
+        data: { ...input, businessType: input.businessType as BusinessType, defaultUnit: (input.defaultUnit || null) as ProductUnit | null },
       });
       const list = fields.map((field) => SETTINGS_FIELD_LABELS[field]).join(", ");
       await writeAudit(member, { ...audit, entityId: organizationId, summary: `Changed ${list}` }, db);

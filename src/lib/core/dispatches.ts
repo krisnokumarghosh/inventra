@@ -1,7 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import { DISPATCH_STATUS, type DispatchDetails, type DispatchList, type ReadyOrder } from "@/lib/dispatch";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { todayIn } from "@/lib/stock";
 
@@ -61,7 +61,7 @@ export async function listDispatches(member: ApiMember, params: URLSearchParams)
   };
 
   const total = await prisma.dispatch.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const sort = params.get("sort");
   const direction = params.get("dir") === "desc" ? "desc" : "asc";
   const orderBy: Prisma.DispatchOrderByWithRelationInput[] =
@@ -97,10 +97,10 @@ export async function getDispatch({ organizationId, timezone }: ApiMember, id: s
     include: {
       packedBy: { select: { name: true } },
       sentBy: { select: { name: true } },
-      salesOrder: { select: { number: true, customerName: true, customerPhone: true, note: true, warehouse: { select: { name: true } } } },
+      salesOrder: { select: { number: true, customerName: true, customerPhone: true, note: true, warehouseId: true, warehouse: { select: { name: true } } } },
       items: {
         orderBy: { item: { product: { name: "asc" } } },
-        include: { item: { select: { product: { select: { name: true, sku: true, unit: true } } } }, stock: { select: { batchNumber: true, expiryDate: true } } },
+        include: { item: { select: { productId: true, product: { select: { name: true, sku: true, unit: true, tracksSerial: true } } } }, stock: { select: { batchNumber: true, expiryDate: true } } },
       },
     },
   });
@@ -108,7 +108,23 @@ export async function getDispatch({ organizationId, timezone }: ApiMember, id: s
 
   const { number, status, note, createdAt, sentAt, packedBy, sentBy, salesOrder } = dispatch;
   const today = new Date(todayIn(timezone));
+  const tracked = status === "PACKED" ? dispatch.items.filter(({ item }) => item.product.tracksSerial) : [];
+  const serials = await Promise.all(
+    [...new Set(tracked.map(({ item }) => item.productId))].map(async (productId) => {
+      const lines = tracked.filter(({ item }) => item.productId === productId);
+      const quantity = lines.reduce((sum, line) => sum + Number(line.quantity), 0);
+      const options = await prisma.serialNumber.findMany({
+        where: { organizationId, productId, warehouseId: salesOrder.warehouseId, status: "IN_STOCK" },
+        orderBy: { serial: "asc" },
+        take: 2000,
+        select: { id: true, serial: true },
+      });
+      return { productId, product: lines[0].item.product.name, quantity, needed: Math.min(quantity, options.length), options };
+    }),
+  );
+
   return {
+    serials: serials.filter(({ needed }) => needed > 0),
     dispatch: {
       id,
       number,

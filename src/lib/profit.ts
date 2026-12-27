@@ -3,6 +3,7 @@ import type { ProductUnit } from "@/generated/prisma/enums";
 /*
  * Sales are what was sent, at the price on the order, in the period it was sent. Cost of goods sold is
  * what those goods cost, first in first out or at the weighted average. Gross profit is the difference.
+ * A completed customer return takes its sales and cost back out in the period it was inspected.
  */
 
 type Money = { sales: string; cost: string; profit: string; margin: string | null };

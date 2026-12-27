@@ -1,7 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { SIGNED_OUT, getApiMember, refuse, requireProductEditor, writeAudit } from "@/lib/core/member";
-import { findProductErrors, isDuplicate, nextSku, productSelect, readProductInput, toProduct, toProductData } from "@/lib/core/products";
-import { pageOf } from "@/lib/list";
+import { findProductErrors, isDuplicate, nextSku, productSelect, productWhere, readProductInput, toProduct, toProductData } from "@/lib/core/products";
+import { pageOf } from "@/lib/core/page";
 import type { ProductList } from "@/lib/product";
 import { prisma } from "@/lib/prisma";
 
@@ -11,21 +11,8 @@ export async function GET(request: Request) {
   if (!member) return refuse(SIGNED_OUT, 401);
 
   const params = new URL(request.url).searchParams;
-  const search = params.get("q")?.trim().slice(0, 100);
-  const category = params.get("category");
-  const status = params.get("status");
   const direction = params.get("dir") === "desc" ? "desc" : "asc";
-  const contains = { contains: search, mode: "insensitive" } as const;
-
-  const where: Prisma.ProductWhereInput = {
-    organizationId: member.organizationId,
-    ...(status !== "all" && { status: status === "archived" ? "ARCHIVED" : "ACTIVE" }),
-    AND: [
-      search ? { OR: [{ name: contains }, { sku: contains }, { barcode: contains }] } : {},
-      // A main category also shows what is in its subcategories.
-      category ? { OR: [{ categoryId: category }, { category: { parentId: category } }] } : {},
-    ],
-  };
+  const where = productWhere(params, member.organizationId);
   const orders: Record<string, Prisma.ProductOrderByWithRelationInput> = {
     name: { name: direction },
     price: { sellingPrice: direction },
@@ -33,7 +20,7 @@ export async function GET(request: Request) {
   const orderBy = orders[params.get("sort") ?? ""] ?? { createdAt: "desc" };
 
   const total = await prisma.product.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const rows = await prisma.product.findMany({
     where,
     select: productSelect,
@@ -54,12 +41,18 @@ export async function POST(request: Request) {
   const errors = await findProductErrors(input, organizationId);
   if (Object.keys(errors).length > 0) return refuse("Check the highlighted fields.", 400, errors);
 
+  // A variant is named after its parent, so lists show which product it belongs to.
+  if (input.parentId) {
+    const parent = await prisma.product.findFirstOrThrow({ where: { id: input.parentId, organizationId }, select: { name: true } });
+    input.name = `${parent.name} (${input.variantLabel})`.slice(0, 120);
+  }
+
   // Two people can be given the same automatic SKU at the same moment, so try again with the next one.
   for (let attempt = 1; ; attempt++) {
     try {
       const sku = input.sku || (await nextSku(input.name, organizationId));
       const product = await prisma.$transaction(async (db) => {
-        const created = await db.product.create({ data: { ...toProductData(input), sku, organizationId }, select: { id: true } });
+        const created = await db.product.create({ data: { ...toProductData(input), parentId: input.parentId || null, sku, organizationId }, select: { id: true } });
         await writeAudit(member, { action: "product.create", entity: "product", entityId: created.id, summary: `Added ${input.name} (${sku})` }, db);
         return created;
       });

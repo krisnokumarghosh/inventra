@@ -95,6 +95,7 @@ export default function Navbar() {
               {session && <SignOutButton className="max-md:hidden" />}
             </>
           )}
+          <ThemeToggle className="size-11.5" />
           <Button
             variant="ghost"
             aria-expanded={open}

@@ -16,6 +16,9 @@ export const productSelect = {
   minStock: true,
   maxStock: true,
   tracksExpiry: true,
+  tracksSerial: true,
+  variantLabel: true,
+  parent: { select: { id: true, name: true } },
   status: true,
   createdAt: true,
   updatedAt: true,
@@ -52,6 +55,27 @@ export async function readProductInput(request: Request): Promise<ProductInput> 
     minStock: text("minStock"),
     maxStock: text("maxStock"),
     tracksExpiry: body?.tracksExpiry === true,
+    tracksSerial: body?.tracksSerial === true,
+    parentId: text("parentId"),
+    variantLabel: text("variantLabel"),
+  };
+}
+
+/** The list's search and filters, also used by the CSV export. */
+export function productWhere(params: URLSearchParams, organizationId: string): Prisma.ProductWhereInput {
+  const search = params.get("q")?.trim().slice(0, 100);
+  const category = params.get("category");
+  const status = params.get("status");
+  const contains = { contains: search, mode: "insensitive" } as const;
+
+  return {
+    organizationId,
+    ...(status !== "all" && { status: status === "archived" ? "ARCHIVED" : "ACTIVE" }),
+    AND: [
+      search ? { OR: [{ name: contains }, { sku: contains }, { barcode: contains }] } : {},
+      // A main category also shows what is in its subcategories.
+      category ? { OR: [{ categoryId: category }, { category: { parentId: category } }] } : {},
+    ],
   };
 }
 
@@ -65,6 +89,15 @@ export async function findProductErrors(input: ProductInput, organizationId: str
     input.categoryId ? prisma.category.findFirst({ where: { id: input.categoryId, organizationId }, select: { id: true } }) : null,
   ]);
 
+  if (input.parentId) {
+    // Variants go one level deep, and a new one needs an active parent.
+    const [parent, twin] = await Promise.all([
+      prisma.product.findFirst({ where: { id: input.parentId, organizationId, parentId: null, ...(!productId && { status: "ACTIVE" }) }, select: { id: true } }),
+      prisma.product.findFirst({ where: { ...others, parentId: input.parentId, variantLabel: { equals: input.variantLabel, mode: "insensitive" } }, select: { id: true } }),
+    ]);
+    if (!parent) errors.variantLabel = "The product this is a variant of cannot take variants any more.";
+    else if (twin) errors.variantLabel = "This product already has a variant with this label.";
+  }
   if (sku) errors.sku = `“${sku.name}” already uses this SKU.`;
   if (barcode) errors.barcode = `“${barcode.name}” already uses this barcode.`;
   if (input.categoryId && !category) errors.categoryId = "This category no longer exists. Choose another one.";
@@ -84,15 +117,26 @@ export const toProductData = (input: ProductInput) => ({
   minStock: input.minStock || "0",
   maxStock: input.maxStock || null,
   tracksExpiry: input.tracksExpiry,
+  tracksSerial: input.tracksSerial,
+  variantLabel: input.parentId ? input.variantLabel : null,
 });
 
-/** Makes a SKU from the name: "Honey jar" becomes HON-0001, then HON-0002. */
-export async function nextSku(name: string, organizationId: string) {
-  const prefix = `${name.replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase() || "ITM"}-`;
-  const used = await prisma.product.findMany({ where: { organizationId, sku: { startsWith: prefix } }, select: { sku: true } });
-  const highest = Math.max(0, ...used.map(({ sku }) => sku.slice(prefix.length)).filter((end) => /^\d{1,6}$/.test(end)).map(Number));
+const skuPrefix = (name: string) => `${name.replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase() || "ITM"}-`;
 
+/** The next free SKU for this name, given the ones in use: "Honey jar" becomes HON-0001, then HON-0002. */
+export function skuAfter(name: string, used: Iterable<string>) {
+  const prefix = skuPrefix(name);
+  let highest = 0;
+  for (const sku of used) {
+    const end = sku.startsWith(prefix) ? sku.slice(prefix.length) : "";
+    if (/^\d{1,6}$/.test(end)) highest = Math.max(highest, Number(end));
+  }
   return `${prefix}${String(highest + 1).padStart(4, "0")}`;
+}
+
+export async function nextSku(name: string, organizationId: string) {
+  const used = await prisma.product.findMany({ where: { organizationId, sku: { startsWith: skuPrefix(name) } }, select: { sku: true } });
+  return skuAfter(name, used.map(({ sku }) => sku));
 }
 
 export const isDuplicate = (error: unknown) => error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";

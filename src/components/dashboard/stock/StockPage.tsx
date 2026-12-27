@@ -7,6 +7,7 @@ import ProductImage from "@/components/dashboard/products/ProductImage";
 import AddStock from "@/components/dashboard/stock/AddStock";
 import StockBadges from "@/components/dashboard/stock/StockBadges";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
@@ -25,7 +26,8 @@ const SET_ASIDE: [keyof Quantities, string][] = [
 ];
 
 export default async function StockPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
-  await requireRole(role);
+  const { organization } = await requireRole(role);
+  const { dateFormat } = await organizationDates(organization.timezone);
   const filter = readFilter(STOCK_FILTER, searchParams);
   const [{ items, total, page, pages, counts }, options, categories] = await Promise.all([
     serverFetch<StockList>(`/api/stock${listQuery(filter)}`),
@@ -46,7 +48,7 @@ export default async function StockPage({ role, searchParams }: { role: MemberRo
   return (
     <>
       <DashboardPageHeader title="Stock" description="How much you have, and where it is.">
-        {canAdd && <AddStock options={options} warehousesPath={canEditWarehouses(role) ? dashboardPath(role, "warehouses") : undefined} />}
+        {canAdd && <AddStock dateFormat={dateFormat} options={options} warehousesPath={canEditWarehouses(role) ? dashboardPath(role, "warehouses") : undefined} />}
       </DashboardPageHeader>
 
       <ul className="mt-6 grid grid-cols-4 gap-3 max-md:grid-cols-2 max-md:gap-2">
@@ -129,6 +131,7 @@ export default async function StockPage({ role, searchParams }: { role: MemberRo
                           {item.places.slice(0, 2).map((place) => (
                             <li key={place.name} className="wrap-anywhere">
                               {place.name} <span className="text-muted tabular-nums">{formatQuantity(place.available)}</span>
+                              {place.bins.length > 0 && <span className="block text-muted">Bin {place.bins.join(", ")}</span>}
                             </li>
                           ))}
                           {item.places.length > 2 && <li className="text-muted">and {item.places.length - 2} more</li>}

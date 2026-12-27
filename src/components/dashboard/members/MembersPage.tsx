@@ -1,9 +1,11 @@
 import { Users } from "lucide-react";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
+import CustomRoles from "@/components/dashboard/members/CustomRoles";
 import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
 import { InvitationActions, InviteButton, JoinRequestActions, MemberRowActions } from "@/components/dashboard/members/MemberActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { ROLE_LABELS, dashboardPath } from "@/lib/dashboard-menu";
@@ -20,10 +22,10 @@ const STATUSES = [
 export default async function MembersPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
   const { organization } = await requireRole(role);
   const filter = readFilter(MEMBER_FILTER, searchParams);
-  const { members, invitations, requests, used, limit, total, page, pages } = await serverFetch<MemberList>(`/api/members${listQuery(filter)}`);
+  const { members, invitations, requests, customRoles, canUseCustomRoles, used, limit, total, page, pages } = await serverFetch<MemberList>(`/api/members${listQuery(filter)}`);
 
   const base = dashboardPath(role, "members");
-  const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: organization.timezone });
+  const dates = await organizationDates(organization.timezone);
   const filtered = Boolean(filter.q || filter.role || filter.status);
 
   return (
@@ -41,7 +43,7 @@ export default async function MembersPage({ role, searchParams }: { role: Member
                 <div className="min-w-0">
                   <p className="font-bold wrap-anywhere">{request.name}</p>
                   <p className="break-all text-muted">
-                    {request.email} · wants to be {ROLE_LABELS[request.role]} · {day.format(new Date(request.askedAt))}
+                    {request.email} · wants to be {ROLE_LABELS[request.role]} · {dates.dayOf(request.askedAt)}
                   </p>
                 </div>
                 {request.canManage ? <JoinRequestActions id={request.id} name={request.name} role={request.role} /> : <p className="text-muted">Only the owner can decide</p>}
@@ -60,7 +62,7 @@ export default async function MembersPage({ role, searchParams }: { role: Member
                 <div className="min-w-0">
                   <p className="font-bold break-all">{invitation.email}</p>
                   <p className={invitation.expired ? "text-danger" : "text-muted"}>
-                    {ROLE_LABELS[invitation.role]} · {invitation.expired ? "expired" : "until"} {day.format(new Date(invitation.expiresAt))}
+                    {ROLE_LABELS[invitation.role]} · {invitation.expired ? "expired" : "until"} {dates.dayOf(invitation.expiresAt)}
                   </p>
                 </div>
                 {invitation.canManage && <InvitationActions id={invitation.id} email={invitation.email} />}
@@ -69,6 +71,8 @@ export default async function MembersPage({ role, searchParams }: { role: Member
           </ul>
         </section>
       )}
+
+      <CustomRoles actor={role} roles={customRoles} allowed={canUseCustomRoles} />
 
       <section aria-label="Member list" className="mt-6 flex flex-1 flex-col">
         <ListFilters
@@ -108,11 +112,12 @@ export default async function MembersPage({ role, searchParams }: { role: Member
                     <p className="break-all text-muted">{member.email}</p>
                   </td>
                   <td className={CELL}>
-                    {ROLE_LABELS[member.role]}
+                    {member.customRole?.name ?? ROLE_LABELS[member.role]}
+                    {member.customRole && <span className="block text-muted">{ROLE_LABELS[member.role]}, with limits</span>}
                     {member.status === "DISABLED" && <span className="block font-bold text-danger">Disabled</span>}
                   </td>
-                  <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{day.format(new Date(member.joinedAt))}</td>
-                  <td className={CELL}>{member.canManage && <MemberRowActions actor={role} member={member} />}</td>
+                  <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{dates.dayOf(member.joinedAt)}</td>
+                  <td className={CELL}>{member.canManage && <MemberRowActions actor={role} member={member} customRoles={customRoles} />}</td>
                 </tr>
               ))}
             </tbody>

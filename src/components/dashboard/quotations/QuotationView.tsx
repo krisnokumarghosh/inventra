@@ -4,12 +4,13 @@ import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import { CELL } from "@/components/dashboard/list/ListPieces";
 import { QuotationDecision } from "@/components/dashboard/quotations/QuotationActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { formatMoney, unitOf } from "@/lib/product";
 import { QUOTATION_STATUS, canAccept, canEditQuotations, quotationCode, type QuotationDetails } from "@/lib/quotation";
-import { formatDay, formatQuantity, todayIn } from "@/lib/stock";
+import { formatQuantity, todayIn } from "@/lib/stock";
 
 const LINK = "font-bold hover:text-green hover:underline";
 
@@ -24,7 +25,7 @@ export default async function QuotationView({ role, id }: { role: MemberRole; id
   const products = dashboardPath(role, "products");
   const status = QUOTATION_STATUS[quotation.status];
   const today = todayIn(timezone);
-  const moment = (value: string) => new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(new Date(value));
+  const { moment, day } = await organizationDates(timezone);
   const code = quotationCode(quotation.number);
 
   const facts = [
@@ -40,7 +41,7 @@ export default async function QuotationView({ role, id }: { role: MemberRole; id
       label: "Prices valid until",
       value: (
         <>
-          {quotation.validUntil ? formatDay(quotation.validUntil) : "Not set"}
+          {quotation.validUntil ? day(quotation.validUntil) : "Not set"}
           {quotation.status === "OPEN" && quotation.expired && <span className="ml-2 text-danger">Expired</span>}
         </>
       ),

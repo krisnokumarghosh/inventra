@@ -8,11 +8,12 @@ import AddStock from "@/components/dashboard/stock/AddStock";
 import StockBadges from "@/components/dashboard/stock/StockBadges";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { KINDS, REASON_LABELS, conditionLabel, type StockPlace } from "@/lib/adjustment";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { unitOf } from "@/lib/product";
-import { canChangeStock, formatChange, formatDay, formatQuantity, type Quantities, type StockDetails as Details, type StockOptions } from "@/lib/stock";
+import { canChangeStock, formatChange, formatQuantity, type Quantities, type StockDetails as Details, type StockOptions } from "@/lib/stock";
 import { canEditWarehouses } from "@/lib/warehouse";
 
 const CONDITIONS: { key: keyof Quantities; label: string }[] = [
@@ -35,7 +36,7 @@ export default async function StockDetails({ role, id }: { role: MemberRole; id:
   ]);
 
   const unit = unitOf(product.unit).note;
-  const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: organization.timezone });
+  const { moment, day, dateFormat } = await organizationDates(organization.timezone);
   const minimum = Number(product.minStock) > 0 ? `Counts as low at ${formatQuantity(product.minStock)} ${unit} or less.` : "No minimum set.";
 
   return (
@@ -47,7 +48,7 @@ export default async function StockDetails({ role, id }: { role: MemberRole; id:
         <div className="flex flex-wrap gap-2">
           {places && places.length > 0 && <AdjustStock places={places} productId={product.id} />}
           {options && !product.archived && (
-            <AddStock options={options} productId={product.id} warehousesPath={canEditWarehouses(role) ? dashboardPath(role, "warehouses") : undefined} />
+            <AddStock dateFormat={dateFormat} options={options} productId={product.id} warehousesPath={canEditWarehouses(role) ? dashboardPath(role, "warehouses") : undefined} />
           )}
         </div>
       </DashboardPageHeader>
@@ -93,13 +94,16 @@ export default async function StockDetails({ role, id }: { role: MemberRole; id:
               <tbody className="divide-y divide-line">
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <td className={`${CELL} font-bold wrap-anywhere`}>{row.warehouse}</td>
+                    <td className={`${CELL} font-bold wrap-anywhere`}>
+                      {row.warehouse}
+                      {row.bin && <span className="block font-medium text-muted">Bin {row.bin}</span>}
+                    </td>
                     {product.tracksExpiry && (
                       <td className={`${CELL} wrap-anywhere`}>
                         {row.batchNumber || "None"}
                         {row.expiryDate && (
                           <span className={`block ${row.expired ? "font-bold text-danger" : row.expiring ? "font-bold" : "text-muted"}`}>
-                            {row.expired ? "Expired" : "Expires"} {formatDay(row.expiryDate)}
+                            {row.expired ? "Expired" : "Expires"} {day(row.expiryDate)}
                           </span>
                         )}
                       </td>
@@ -128,7 +132,7 @@ export default async function StockDetails({ role, id }: { role: MemberRole; id:
                 <li key={movement.id} className="flex justify-between gap-4 py-2.5">
                   <div className="min-w-0">
                     <p className="font-bold wrap-anywhere">
-                      {movement.adjustment ? KINDS[movement.adjustment.kind].done : movement.delivery ? `Received (${movement.delivery})` : movement.dispatch ? `Sent to a customer (${movement.dispatch})` : movement.transfer ? `${Number(movement.quantity) > 0 ? "Transferred in" : "Transferred out"} (${movement.transfer})` : "Opening stock"} in {movement.warehouse}
+                      {movement.type === "RETURN" ? (Number(movement.quantity) > 0 ? `Returned by a customer${movement.dispatch ? ` (from ${movement.dispatch})` : ""}` : "Sent back to the supplier") : movement.adjustment ? KINDS[movement.adjustment.kind].done : movement.delivery ? `Received (${movement.delivery})` : movement.dispatch ? `Sent to a customer (${movement.dispatch})` : movement.transfer ? `${Number(movement.quantity) > 0 ? "Transferred in" : "Transferred out"} (${movement.transfer})` : "Opening stock"} in {movement.warehouse}
                     </p>
                     {movement.adjustment && (
                       <p className="wrap-anywhere">
@@ -138,7 +142,7 @@ export default async function StockDetails({ role, id }: { role: MemberRole; id:
                     )}
                     <p className="wrap-anywhere text-muted">
                       {movement.batchNumber && `Batch ${movement.batchNumber} · `}
-                      {movement.user} · <time dateTime={movement.createdAt}>{date.format(new Date(movement.createdAt))}</time>
+                      {movement.user} · <time dateTime={movement.createdAt}>{moment(movement.createdAt)}</time>
                     </p>
                   </div>
                   <p className="shrink-0 text-right tabular-nums">

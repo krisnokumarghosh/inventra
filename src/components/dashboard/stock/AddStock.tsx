@@ -8,10 +8,10 @@ import type { StockOptions } from "@/lib/stock";
 import { compactButtonClass } from "@/lib/styles";
 import { useAddForm } from "@/lib/use-add-form";
 
-type AddStockProps = { options: StockOptions; productId?: string; warehousesPath?: string };
+type AddStockProps = { options: StockOptions; dateFormat: string; productId?: string; warehousesPath?: string };
 
 /** The button and its window. Without a warehouse or a product there is nothing to fill in, so it says what to do first. */
-export default function AddStock({ options, productId, warehousesPath }: AddStockProps) {
+export default function AddStock({ options, dateFormat, productId, warehousesPath }: AddStockProps) {
   const [open, setOpen] = useAddForm();
   const missing = options.warehouses.length === 0 ? "warehouse" : options.products.length === 0 ? "product" : null;
 
@@ -43,7 +43,7 @@ export default function AddStock({ options, productId, warehousesPath }: AddStoc
                 </div>
               </div>
             ) : (
-              <OpeningStockForm options={options} productId={productId} onClose={() => setOpen(false)} />
+              <OpeningStockForm dateFormat={dateFormat} options={options} productId={productId} onClose={() => setOpen(false)} />
             )}
           </Modal.Dialog>
         </Modal.Container>

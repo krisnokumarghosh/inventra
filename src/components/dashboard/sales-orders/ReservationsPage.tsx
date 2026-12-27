@@ -5,17 +5,19 @@ import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { serverFetch } from "@/lib/core/server";
+import { formatDay } from "@/lib/date";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { unitOf } from "@/lib/product";
 import { RESERVATION_FILTER, salesCode, type ReservationList } from "@/lib/sales-order";
-import { formatDay, formatQuantity } from "@/lib/stock";
+import type { DisplaySettings } from "@/lib/settings";
+import { formatQuantity } from "@/lib/stock";
 
 export default async function ReservationsPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
   await requireRole(role);
   const filter = readFilter(RESERVATION_FILTER, searchParams);
-  const { reservations, total, page, pages } = await serverFetch<ReservationList>(`/api/reservations${listQuery(filter)}`);
+  const [{ reservations, total, page, pages }, { dateFormat }] = await Promise.all([serverFetch<ReservationList>(`/api/reservations${listQuery(filter)}`), serverFetch<DisplaySettings>("/api/settings/display")]);
 
   const base = dashboardPath(role, "reservations");
 
@@ -56,7 +58,7 @@ export default async function ReservationsPage({ role, searchParams }: { role: M
                     {row.batchNumber && (
                       <p className={row.expired ? "font-bold text-danger" : "text-muted"}>
                         Batch {row.batchNumber}
-                        {row.expiryDate && `, ${row.expired ? "expired" : "expires"} ${formatDay(row.expiryDate)}`}
+                        {row.expiryDate && `, ${row.expired ? "expired" : "expires"} ${formatDay(row.expiryDate, dateFormat)}`}
                       </p>
                     )}
                   </td>

@@ -5,6 +5,7 @@ import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
 import { NewTransfer } from "@/components/dashboard/transfers/TransferActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
@@ -21,7 +22,7 @@ export default async function TransfersPage({ role, searchParams }: { role: Memb
   const base = dashboardPath(role, "transfers");
   const canMove = canMoveStock(role);
   const filtered = Boolean(filter.q || filter.status);
-  const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: organization.timezone });
+  const { dayOf } = await organizationDates(organization.timezone);
 
   return (
     <>
@@ -70,7 +71,7 @@ export default async function TransfersPage({ role, searchParams }: { role: Memb
                     </td>
                     <td className={`${CELL} wrap-anywhere`}>{transfer.from}</td>
                     <td className={`${CELL} wrap-anywhere`}>{transfer.to}</td>
-                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{day.format(new Date(transfer.createdAt))}</td>
+                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{dayOf(transfer.createdAt)}</td>
                     <td className={CELL}>
                       <span className={`inline-block rounded-full px-2 py-0.5 font-bold ${status.className}`}>{status.label}</span>
                     </td>

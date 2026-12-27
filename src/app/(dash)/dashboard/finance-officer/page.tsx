@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import DashboardHome from "@/components/dashboard/DashboardHome";
+import type { SearchParams } from "@/lib/list";
 
 export const metadata: Metadata = {
   title: "Dashboard — Inventra",
 };
 
-export default function FinanceOfficerPage() {
-  return <DashboardHome role="FINANCE_OFFICER" />;
+export default async function FinanceOfficerPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  return <DashboardHome role="FINANCE_OFFICER" searchParams={await searchParams} />;
 }

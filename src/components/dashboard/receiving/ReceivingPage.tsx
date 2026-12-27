@@ -4,13 +4,13 @@ import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { ORDER_STATUS, orderCode } from "@/lib/purchase-order";
 import { RECEIVING_FILTER, canReceive, type ReceivingList } from "@/lib/receiving";
-import { formatDay } from "@/lib/stock";
 
 const VIEWS = [
   { value: "waiting", label: "Waiting to arrive" },
@@ -25,8 +25,9 @@ export default async function ReceivingPage({ role, searchParams }: { role: Memb
   const received = filter.view === "received";
   const base = dashboardPath(role, "receiving");
   const view = received ? `${base}?view=received` : base;
-  const day = (value: string) =>
-    received ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: organization.timezone }).format(new Date(value)) : formatDay(value);
+  const dates = await organizationDates(organization.timezone);
+  // Received is a moment, expected is a plain date.
+  const day = received ? dates.dayOf : dates.day;
 
   return (
     <>

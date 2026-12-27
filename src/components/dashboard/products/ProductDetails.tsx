@@ -2,25 +2,33 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import ProductActions from "@/components/dashboard/products/ProductActions";
+import PacksSection from "@/components/dashboard/products/PacksSection";
 import ProductImage from "@/components/dashboard/products/ProductImage";
+import SerialsSection from "@/components/dashboard/products/SerialsSection";
+import VariantsSection from "@/components/dashboard/products/VariantsSection";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
-import { canEditProducts, formatMoney, unitOf, type Category, type Product, type ProductHistory } from "@/lib/product";
+import { canEditProducts, formatMoney, unitOf, type Category, type Product, type ProductHistory, type ProductPack, type ProductVariant } from "@/lib/product";
+import { listQuery, readFilter, type SearchParams } from "@/lib/list";
+import { SERIAL_FILTER, type SerialList } from "@/lib/serial";
 
 /** Everything about one product. */
-export default async function ProductDetails({ role, id }: { role: MemberRole; id: string }) {
+export default async function ProductDetails({ role, id, searchParams }: { role: MemberRole; id: string; searchParams: SearchParams }) {
   const { organization } = await requireRole(role);
   const canEdit = canEditProducts(role);
-  const [{ product, history }, categories] = await Promise.all([
-    serverFetch<{ product: Product; history: ProductHistory | null }>(`/api/products/${encodeURIComponent(id)}`),
+  const [{ product, history, variants, units }, categories] = await Promise.all([
+    serverFetch<{ product: Product; history: ProductHistory | null; variants: ProductVariant[]; units: ProductPack[] }>(`/api/products/${encodeURIComponent(id)}`),
     canEdit ? serverFetch<Category[]>("/api/categories") : [],
   ]);
+  const serialFilter = readFilter(SERIAL_FILTER, searchParams);
+  const serials = product.tracksSerial ? await serverFetch<SerialList>(`/api/products/${encodeURIComponent(id)}/serials${listQuery(serialFilter)}`) : null;
 
   const { currency, timezone } = organization;
   const unit = unitOf(product.unit);
-  const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: timezone });
+  const { moment, dateFormat } = await organizationDates(timezone);
   const category = product.category && [product.category.parent?.name, product.category.name].filter(Boolean).join(" → ");
 
   const facts = [
@@ -37,7 +45,8 @@ export default async function ProductDetails({ role, id }: { role: MemberRole; i
     { label: "Minimum stock", value: `${product.minStock} ${unit.note}` },
     { label: "Maximum stock", value: product.maxStock === null ? "No limit" : `${product.maxStock} ${unit.note}` },
     { label: "Has an expiry date", value: product.tracksExpiry ? "Yes" : "No" },
-    { label: "Last changed", value: date.format(new Date(product.updatedAt)) },
+    { label: "Has serial numbers", value: product.tracksSerial ? "Yes" : "No" },
+    { label: "Last changed", value: moment(product.updatedAt) },
   ];
 
   return (
@@ -71,6 +80,12 @@ export default async function ProductDetails({ role, id }: { role: MemberRole; i
             </section>
           )}
 
+          <VariantsSection product={product} variants={variants} categories={categories} currency={currency} base={dashboardPath(role, "products")} canEdit={canEdit} />
+
+          <PacksSection productId={product.id} unit={product.unit} packs={units} canEdit={canEdit} />
+
+          {serials && <SerialsSection list={serials} filter={serialFilter} base={`${dashboardPath(role, "products")}/${product.id}`} timezone={timezone} dateFormat={dateFormat} />}
+
           {history && history.length > 0 && (
             <section className="text-sm">
               <h2 className="font-bold">Latest changes</h2>
@@ -81,7 +96,7 @@ export default async function ProductDetails({ role, id }: { role: MemberRole; i
                       {entry.summary} <span className="text-muted">by {entry.user.name}</span>
                     </span>
                     <time dateTime={entry.createdAt} className="text-muted">
-                      {date.format(new Date(entry.createdAt))}
+                      {moment(entry.createdAt)}
                     </time>
                   </li>
                 ))}

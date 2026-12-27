@@ -1,7 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { PurchaseOrderStatus } from "@/generated/prisma/enums";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { orderCode } from "@/lib/purchase-order";
 import { receiptCode, type ReceiveInput, type ReceivingDetails, type ReceivingList } from "@/lib/receiving";
@@ -34,7 +34,7 @@ export async function listReceiving({ organizationId }: ApiMember, params: URLSe
         WHERE o."organizationId" = ${organizationId} AND o.status IN ('ORDERED', 'PARTIALLY_RECEIVED') ${matches}`;
 
   const [{ total }] = await prisma.$queryRaw<[{ total: number }]>`SELECT COUNT(*)::int AS total ${from}`;
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
 
   const bySupplier = params.get("sort") === "supplier";
   const down = params.get("dir") === "desc";
@@ -66,7 +66,7 @@ export async function getReceiving({ organizationId, timezone }: ApiMember, orde
     where: { id: orderId, organizationId, orderedAt: { not: null } },
     include: {
       supplier: { select: { name: true } },
-      items: { orderBy: { product: { name: "asc" } }, include: { product: { select: { name: true, sku: true, image: true, unit: true, tracksExpiry: true } } } },
+      items: { orderBy: { product: { name: "asc" } }, include: { product: { select: { name: true, sku: true, image: true, unit: true, tracksExpiry: true, tracksSerial: true, units: { orderBy: { factor: "asc" }, select: { id: true, name: true, factor: true } } } } } },
       receipts: {
         orderBy: { number: "desc" },
         include: { warehouse: { select: { name: true } }, user: { select: { name: true } }, items: { include: { product: { select: { name: true, unit: true } } } } },
@@ -83,7 +83,8 @@ export async function getReceiving({ organizationId, timezone }: ApiMember, orde
     order: { id: order.id, number: order.number, supplier: order.supplier.name, status: order.status, expectedDate: order.expectedDate?.toISOString() ?? null },
     lines: order.items.map(({ productId, product, quantity }) => {
       const received = delivered.filter((item) => item.productId === productId).reduce((sum, item) => sum.plus(item.quantity).plus(item.damaged), zero);
-      return { productId, ...product, ordered: quantity.toString(), received: received.toString(), remaining: Prisma.Decimal.max(0, quantity.minus(received)).toString() };
+      const units = product.units.map((unit) => ({ ...unit, factor: unit.factor.toString() }));
+      return { productId, ...product, units, ordered: quantity.toString(), received: received.toString(), remaining: Prisma.Decimal.max(0, quantity.minus(received)).toString() };
     }),
     warehouses,
     receipts: order.receipts.map(({ id, number, warehouse, user, createdAt, note, items }) => ({
@@ -110,8 +111,8 @@ export async function readReceiveInput(request: Request): Promise<ReceiveInput> 
     warehouseId: text(body?.warehouseId),
     note: text(body?.note),
     lines: lines.map((line) => {
-      const { productId, quantity, damaged, batchNumber, expiryDate } = (line ?? {}) as Record<string, unknown>;
-      return { productId: text(productId), quantity: text(quantity), damaged: text(damaged), batchNumber: text(batchNumber).toUpperCase(), expiryDate: text(expiryDate) };
+      const { productId, unitId, quantity, damaged, batchNumber, expiryDate, serials } = (line ?? {}) as Record<string, unknown>;
+      return { productId: text(productId), unitId: text(unitId), quantity: text(quantity), damaged: text(damaged), batchNumber: text(batchNumber).toUpperCase(), expiryDate: text(expiryDate), serials: text(serials).slice(0, 100_000) };
     }),
   };
 }

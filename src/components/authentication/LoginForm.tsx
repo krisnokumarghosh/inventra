@@ -62,6 +62,8 @@ export default function LoginForm() {
         return; // stay pending until the next page replaces the form
       } else if (error.code === "EMAIL_NOT_VERIFIED") {
         fail("Verify your email first. We sent you a new link.");
+      } else if (error.code === "ACCOUNT_DISABLED") {
+        fail("This account has been disabled. Contact Inventra support.");
       } else if (error.status === 401) {
         fail("Incorrect email or password.");
       } else if (error.status === 429) {

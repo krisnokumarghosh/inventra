@@ -4,7 +4,7 @@ import { findMenuItem } from "@/lib/dashboard-menu";
 import { prisma } from "@/lib/prisma";
 
 const NOT_FOUND = "We could not find this product.";
-const HAS_STOCK = "This product already has stock, so its unit and its expiry setting can no longer change.";
+const HAS_STOCK = "This product already has stock, so its unit, expiry and serial number settings can no longer change.";
 
 /** One product. Roles that can open the audit history also get this product's latest changes. */
 export async function GET(_request: Request, { params }: RouteContext<"/api/products/[id]">) {
@@ -25,7 +25,21 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/prod
       })
     : null;
 
-  return Response.json({ product: toProduct(row, role), history });
+  const [variants, units] = await Promise.all([
+    prisma.product.findMany({
+      where: { organizationId, parentId: id },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, sku: true, variantLabel: true, sellingPrice: true, status: true },
+    }),
+    prisma.unitConversion.findMany({ where: { organizationId, productId: id }, orderBy: { factor: "asc" }, select: { id: true, name: true, factor: true } }),
+  ]);
+
+  return Response.json({
+    product: toProduct(row, role),
+    history,
+    variants: variants.map((variant) => ({ ...variant, sellingPrice: variant.sellingPrice.toFixed(2) })),
+    units: units.map((unit) => ({ ...unit, factor: unit.factor.toString() })),
+  });
 }
 
 export async function PUT(request: Request, { params }: RouteContext<"/api/products/[id]">) {
@@ -34,15 +48,16 @@ export async function PUT(request: Request, { params }: RouteContext<"/api/produ
   if (member instanceof Response) return member;
 
   const { organizationId } = member;
-  const current = await prisma.product.findFirst({ where: { id, organizationId }, select: { sku: true, unit: true, tracksExpiry: true } });
+  const current = await prisma.product.findFirst({ where: { id, organizationId }, select: { sku: true, unit: true, tracksExpiry: true, tracksSerial: true, parentId: true } });
   if (!current) return refuse(NOT_FOUND, 404);
 
-  const input = await readProductInput(request);
+  // Which product it is a variant of never changes.
+  const input = { ...(await readProductInput(request)), parentId: current.parentId ?? "" };
   const sku = input.sku || current.sku;
   const errors = await findProductErrors({ ...input, sku }, organizationId, id);
   if (Object.keys(errors).length > 0) return refuse("Check the highlighted fields.", 400, errors);
 
-  const changesStockRules = input.unit !== current.unit || input.tracksExpiry !== current.tracksExpiry;
+  const changesStockRules = input.unit !== current.unit || input.tracksExpiry !== current.tracksExpiry || input.tracksSerial !== current.tracksSerial;
 
   try {
     await prisma.$transaction(async (db) => {

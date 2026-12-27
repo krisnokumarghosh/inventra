@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { AUDIT_ENTITIES, isDay, nextDay, type AuditList } from "@/lib/audit";
 
@@ -59,7 +59,7 @@ export async function listAuditEntries({ organizationId, timezone }: ApiMember, 
   }
 
   const total = await prisma.auditLog.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const direction = params.get("dir") === "asc" ? "asc" : "desc";
 
   const rows = await prisma.auditLog.findMany({

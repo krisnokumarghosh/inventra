@@ -25,8 +25,9 @@ class Rejected extends Error {}
 /** Sends a packed dispatch, which takes the stock out of the warehouse, or unpacks it. */
 export async function PATCH(request: Request, { params }: RouteContext<"/api/dispatches/[id]">) {
   const { id } = await params;
-  const body: { action?: unknown } | null = await request.json().catch(() => null);
+  const body: { action?: unknown; serialIds?: unknown } | null = await request.json().catch(() => null);
   const action = String(body?.action) as DispatchAction;
+  const serialIds = [...new Set(Array.isArray(body?.serialIds) ? body.serialIds.filter((value): value is string => typeof value === "string").slice(0, 5000) : [])];
   if (action !== "send" && action !== "cancel") return refuse("Choose what to do with this dispatch.", 400);
 
   const audit = { action: `dispatch.${action}`, entity: "salesOrder" as const };
@@ -48,7 +49,7 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/dis
           where: { id, organizationId },
           include: {
             salesOrder: { select: { number: true, warehouseId: true, status: true } },
-            items: { include: { item: { select: { productId: true, product: { select: { costPrice: true } } } }, stock: true } },
+            items: { include: { item: { select: { productId: true, product: { select: { name: true, costPrice: true, tracksSerial: true } } } }, stock: true } },
           },
         });
         if (!dispatch || dispatch.status !== "PACKED") throw new Rejected(MOVED_ON);
@@ -99,11 +100,27 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/dis
           });
         }
 
+        // Serial numbers, under the product locks taken above. Every unit with a number on record must be named.
+        const chosen = await db.serialNumber.findMany({
+          where: { id: { in: serialIds }, organizationId, warehouseId, status: "IN_STOCK", productId: { in: dispatch.items.filter(({ item }) => item.product.tracksSerial).map(({ item }) => item.productId) } },
+          orderBy: { serial: "asc" },
+          select: { id: true, productId: true, serial: true },
+        });
+        if (chosen.length !== serialIds.length) throw new Rejected("A chosen serial number is no longer in stock here. Refresh the page.");
+        for (const productId of new Set(dispatch.items.filter(({ item }) => item.product.tracksSerial).map(({ item }) => item.productId))) {
+          const lines = dispatch.items.filter(({ item }) => item.productId === productId);
+          const quantity = lines.reduce((sum, line) => sum + Number(line.quantity), 0);
+          const needed = Math.min(quantity, await db.serialNumber.count({ where: { organizationId, productId, warehouseId, status: "IN_STOCK" } }));
+          if (chosen.filter((serial) => serial.productId === productId).length !== needed) throw new Rejected(`Choose ${needed} serial ${needed === 1 ? "number" : "numbers"} for ${lines[0].item.product.name}.`);
+        }
+        if (chosen.length > 0) await db.serialNumber.updateMany({ where: { id: { in: serialIds }, organizationId }, data: { status: "SOLD" } });
+        const sold = chosen.length > 0 ? `. Serial numbers: ${chosen.map(({ serial }) => serial).join(", ")}` : "";
+
         const items = await db.salesOrderItem.findMany({ where: { organizationId, salesOrderId: orderId }, select: { quantity: true, dispatched: true } });
         const complete = items.every((item) => item.dispatched.gte(item.quantity));
         await db.salesOrder.update({ where: { id: orderId, organizationId }, data: { status: complete ? "SENT" : "PARTIALLY_SENT" } });
         await db.dispatch.update({ where: { id, organizationId }, data: { status: "SENT", sentById: userId, sentAt: new Date() } });
-        await writeAudit(member, { ...audit, entityId: orderId, summary: `Sent ${code}${complete ? ", the order is complete" : ""}` }, db);
+        await writeAudit(member, { ...audit, entityId: orderId, summary: `Sent ${code}${complete ? ", the order is complete" : ""}${sold}` }, db);
       },
       // A large parcel writes several rows per line.
       { timeout: 30_000 },
