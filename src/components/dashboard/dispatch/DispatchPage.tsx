@@ -5,18 +5,19 @@ import PackButton from "@/components/dashboard/dispatch/PackButton";
 import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { DISPATCH_FILTER, DISPATCH_STATUS, canDispatch, dispatchCode, type DispatchList } from "@/lib/dispatch";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { salesCode } from "@/lib/sales-order";
-import { formatDay } from "@/lib/stock";
 
 const STATUSES = [{ value: "all", label: "All statuses" }, ...Object.entries(DISPATCH_STATUS).map(([value, { label }]) => ({ value, label }))];
 
 export default async function DispatchPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
-  await requireRole(role);
+  const { organization } = await requireRole(role);
+  const { day, dateFormat } = await organizationDates(organization.timezone);
   const filter = readFilter(DISPATCH_FILTER, searchParams);
   const { ready, dispatches, total, page, pages } = await serverFetch<DispatchList>(`/api/dispatches${listQuery(filter)}`);
 
@@ -40,10 +41,10 @@ export default async function DispatchPage({ role, searchParams }: { role: Membe
                   </p>
                   <p className="text-muted">
                     {order.warehouse} · {order.lines.length} {order.lines.length === 1 ? "line" : "lines"}
-                    {order.dueDate && ` · needed by ${formatDay(order.dueDate)}`}
+                    {order.dueDate && ` · needed by ${day(order.dueDate)}`}
                   </p>
                 </div>
-                {canEdit && <PackButton order={order} base={base} />}
+                {canEdit && <PackButton order={order} base={base} dateFormat={dateFormat} />}
               </li>
             ))}
           </ul>

@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { PackageOpen, Truck } from "lucide-react";
+import SerialSendModal from "@/components/dashboard/dispatch/SerialSendModal";
 import StatusDialog from "@/components/dashboard/list/StatusDialog";
 import { changeDispatch } from "@/lib/actions/dispatch";
+import type { SerialChoice } from "@/lib/dispatch";
 import { compactButtonClass } from "@/lib/styles";
 
 /** For a packed dispatch: send it, or take it apart again. */
-export default function DispatchActions({ id, code }: { id: string; code: string }) {
+export default function DispatchActions({ id, code, serials }: { id: string; code: string; serials: SerialChoice[] }) {
   const [open, setOpen] = useState<"send" | "cancel" | null>(null);
   const close = () => setOpen(null);
 
@@ -21,8 +23,9 @@ export default function DispatchActions({ id, code }: { id: string; code: string
         <Truck aria-hidden="true" className="size-4" /> Send
       </Button>
 
+      {serials.length > 0 && <SerialSendModal isOpen={open === "send"} onClose={close} id={id} code={code} serials={serials} />}
       <StatusDialog
-        isOpen={open === "send"}
+        isOpen={open === "send" && serials.length === 0}
         onClose={close}
         icon={Truck}
         label="Send"

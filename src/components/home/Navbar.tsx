@@ -6,6 +6,7 @@ import { useLenis } from "lenis/react";
 import { AnimatePresence, useMotionValueEvent, useScroll } from "motion/react";
 import { useAccount } from "@/components/home/AccountLinks";
 import MegaMenu from "@/components/home/MegaMenu";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import Wordmark from "@/components/ui/Wordmark";
 
 const LINKS = [
@@ -87,6 +88,7 @@ export default function Navbar() {
               {session ? "Dashboard" : "Log in"}
             </Link>
           )}
+          <ThemeToggle className="size-11.5" />
           <Button
             variant="ghost"
             aria-expanded={open}

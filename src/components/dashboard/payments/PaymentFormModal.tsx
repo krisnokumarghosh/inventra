@@ -7,13 +7,14 @@ import Field, { messageId } from "@/components/ui/Field";
 import { loadPaymentOptions, recordPayment } from "@/lib/actions/payment";
 import { firstInvalid } from "@/lib/focus";
 import { formatMoney } from "@/lib/product";
+import { formatDay } from "@/lib/date";
 import { PAYMENT_METHODS, centsOf, isPaymentMethod, paymentErrors, type PaymentErrors, type PaymentInput, type PaymentOptions } from "@/lib/payment";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { successToast } from "@/lib/toasts";
-import { formatDay } from "@/lib/stock";
 import { numberTypingError } from "@/lib/validation";
 
 type FormProps = {
+  dateFormat: string;
   currency: string;
   /** Today where the organization is. A payment cannot be dated after it. */
   today: string;
@@ -87,7 +88,7 @@ function PaymentForm(props: FormProps) {
 
 const NO_ORDER = "none";
 
-function PaymentFields({ currency, today, onClose, options }: FormProps & { options: PaymentOptions }) {
+function PaymentFields({ currency, today, dateFormat, onClose, options }: FormProps & { options: PaymentOptions }) {
   const [supplierId, setSupplierId] = useState("");
   const [orderChoice, setOrderChoice] = useState(NO_ORDER);
   const [amount, setAmount] = useState("");
@@ -168,7 +169,7 @@ function PaymentFields({ currency, today, onClose, options }: FormProps & { opti
           {[
             ["Supplier", supplier?.name ?? ""],
             ["Amount", formatMoney(amount, currency)],
-            ["Paid on", formatDay(paidOn)],
+            ["Paid on", formatDay(paidOn, dateFormat)],
             ["Method", methodLabel],
             ["Order", orderCode ?? "No specific order"],
             ["Reference", reference || "None"],

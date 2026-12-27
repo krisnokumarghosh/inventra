@@ -5,6 +5,7 @@ import { CELL } from "@/components/dashboard/list/ListPieces";
 import ProductImage from "@/components/dashboard/products/ProductImage";
 import { RequisitionActions } from "@/components/dashboard/requisitions/RequisitionActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
@@ -21,7 +22,7 @@ export default async function RequisitionView({ role, id }: { role: MemberRole; 
   const base = dashboardPath(role, "requisitions");
   const products = dashboardPath(role, "products");
   const status = REQUEST_STATUS[request.status];
-  const moment = (value: string) => new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: organization.timezone }).format(new Date(value));
+  const { moment } = await organizationDates(organization.timezone);
   const decided = request.decidedAt && request.decidedBy ? `${request.decidedBy} · ${moment(request.decidedAt)}` : "Not decided yet";
 
   const facts = [

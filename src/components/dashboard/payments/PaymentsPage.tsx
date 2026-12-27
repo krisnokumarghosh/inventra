@@ -4,13 +4,14 @@ import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/components/dashboard/list/ListPieces";
 import { NewPayment, VoidPayment } from "@/components/dashboard/payments/PaymentActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { PAYMENT_FILTER, PAYMENT_METHODS, canRecordPayments, type PaymentList } from "@/lib/payment";
 import { formatMoney } from "@/lib/product";
-import { formatDay, todayIn } from "@/lib/stock";
+import { todayIn } from "@/lib/stock";
 
 const BADGE = "inline-block rounded-full px-2 py-0.5 font-bold";
 
@@ -20,6 +21,7 @@ export default async function PaymentsPage({ role, searchParams }: { role: Membe
   const { suppliers, totals, payments, total, page, pages } = await serverFetch<PaymentList>(`/api/payments${listQuery(filter)}`);
 
   const { currency, timezone } = organization;
+  const { day, dateFormat } = await organizationDates(timezone);
   const canRecord = canRecordPayments(role);
   const base = dashboardPath(role, "payments");
   const isFiltered = Boolean(filter.q || (filter.supplier && filter.supplier !== "all") || (filter.method && filter.method !== "all"));
@@ -30,7 +32,7 @@ export default async function PaymentsPage({ role, searchParams }: { role: Membe
   return (
     <>
       <DashboardPageHeader title="Supplier payments" description="What you have paid your suppliers, and what you still owe them.">
-        {canRecord && <NewPayment currency={currency} today={todayIn(timezone)} />}
+        {canRecord && <NewPayment currency={currency} today={todayIn(timezone)} dateFormat={dateFormat} />}
       </DashboardPageHeader>
 
       <p role="note" className="mt-4 rounded-xl bg-mist px-4 py-3 text-sm text-ink">
@@ -42,7 +44,7 @@ export default async function PaymentsPage({ role, searchParams }: { role: Membe
         <h2 id="owed-heading" className="font-bold">
           Owed to suppliers
         </h2>
-        <p className="mt-0.5 text-sm text-muted">Goods received, at the order price, less the payments recorded. Voided payments do not count.</p>
+        <p className="mt-0.5 text-sm text-muted">Goods received, at the order price, less goods sent back and the payments recorded. Voided payments do not count. An amount below zero is a credit with that supplier.</p>
 
         {suppliers.length === 0 ? (
           <EmptyList icon={Wallet} title="No suppliers yet" text="Add a supplier first. Then record the payments you make to them." />
@@ -144,7 +146,7 @@ export default async function PaymentsPage({ role, searchParams }: { role: Membe
               <tbody className="divide-y divide-line">
                 {payments.map((payment) => (
                   <tr key={payment.id} className={`transition-colors duration-300 ${payment.voided ? "text-muted" : "hover:bg-green-50/60"}`}>
-                    <td className={`${CELL} whitespace-nowrap`}>{formatDay(payment.paidOn)}</td>
+                    <td className={`${CELL} whitespace-nowrap`}>{day(payment.paidOn)}</td>
                     <td className={`${CELL} wrap-anywhere`}>
                       {payment.supplier.name}
                       <p className="text-muted md:hidden">

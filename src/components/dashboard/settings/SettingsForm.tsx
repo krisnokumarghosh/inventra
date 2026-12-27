@@ -9,34 +9,40 @@ import Dropdown, { type DropdownOption } from "@/components/ui/Dropdown";
 import Field, { messageId } from "@/components/ui/Field";
 import { saveSettings } from "@/lib/actions/settings";
 import { firstInvalid } from "@/lib/focus";
-import { BUSINESS_TYPES, CURRENCIES, organizationErrors, type OrganizationErrors, type OrganizationInput } from "@/lib/organization";
-import { CURRENCY_LOCK_REASON, changedFields, type SettingsDetails, type SettingsResult } from "@/lib/settings";
+import { DATE_FORMATS } from "@/lib/date";
+import { BUSINESS_TYPES, CURRENCIES } from "@/lib/organization";
+import { PRODUCT_UNITS } from "@/lib/product";
+import { CURRENCY_LOCK_REASON, changedFields, settingsErrors, type SettingsDetails, type SettingsErrors, type SettingsInput, type SettingsResult } from "@/lib/settings";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { errorToast, successToast } from "@/lib/toasts";
 
 const UNREACHABLE = "Could not reach the server. Check your connection and try again.";
 const BUSINESS_OPTIONS = BUSINESS_TYPES.map(({ value, label }) => ({ value, label }));
+/** "none" stands for no default unit in the dropdown. */
+const UNIT_OPTIONS = [{ value: "none", label: "No default" }, ...PRODUCT_UNITS.map(({ value, label, note }) => ({ value, label, note }))];
 
 type SettingsFormProps = {
   initial: SettingsDetails;
   timezones: DropdownOption[];
 };
 
-/** Where a change of currency or time zone is shown in words, before it is saved. */
-function confirmText(before: OrganizationInput, after: OrganizationInput) {
+/** Says in words what a change of currency, time zone or approval means, before it is saved. */
+function confirmText(before: SettingsInput, after: SettingsInput) {
   const parts: string[] = [];
   if (before.currency !== after.currency) parts.push(`Currency changes from ${before.currency} to ${after.currency}.`);
   if (before.timezone !== after.timezone) {
     parts.push(`Time zone changes from ${before.timezone.replaceAll("_", " ")} to ${after.timezone.replaceAll("_", " ")}.`);
   }
-  return `${parts.join(" ")} Prices, dates and reports will use these from now on.`;
+  if (parts.length > 0) parts.push("Prices, dates and reports will use these from now on.");
+  if (before.adjustmentApproval && !after.adjustmentApproval) parts.push("Stock corrections will no longer wait for an owner or admin to approve them.");
+  return parts.join(" ");
 }
 
 export default function SettingsForm({ initial, timezones }: SettingsFormProps) {
   const { currencyLocked: locked, ...saved } = initial;
-  const [baseline, setBaseline] = useState<OrganizationInput>(saved);
-  const [values, setValues] = useState<OrganizationInput>(saved);
-  const [errors, setErrors] = useState<OrganizationErrors>({});
+  const [baseline, setBaseline] = useState<SettingsInput>(saved);
+  const [values, setValues] = useState<SettingsInput>(saved);
+  const [errors, setErrors] = useState<SettingsErrors>({});
   const [formError, setFormError] = useState("");
   const [pending, setPending] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -45,9 +51,9 @@ export default function SettingsForm({ initial, timezones }: SettingsFormProps) 
   const changed = changedFields(baseline, values);
   const dirty = changed.length > 0;
   const currencyName = CURRENCIES.find((currency) => currency.value === values.currency)?.label ?? values.currency;
-  const needsConfirm = changed.includes("currency") || changed.includes("timezone");
+  const needsConfirm = changed.includes("currency") || changed.includes("timezone") || (changed.includes("adjustmentApproval") && !values.adjustmentApproval);
 
-  function change(field: keyof OrganizationInput, value: string) {
+  function change(field: keyof SettingsInput, value: string | boolean) {
     setValues((previous) => ({ ...previous, [field]: value }));
     setErrors((previous) => ({ ...previous, [field]: undefined }));
     setFormError("");
@@ -93,7 +99,7 @@ export default function SettingsForm({ initial, timezones }: SettingsFormProps) 
     if (pending || !dirty) return;
     setFormError("");
 
-    const found = organizationErrors(values);
+    const found = settingsErrors(values);
     if (Object.keys(found).length > 0) {
       setErrors(found);
       // After the next paint, when the messages and aria-invalid are there.
@@ -108,7 +114,7 @@ export default function SettingsForm({ initial, timezones }: SettingsFormProps) 
   }
 
   /** Attributes every text input shares. */
-  const control = (field: keyof OrganizationInput) => ({
+  const control = (field: Exclude<keyof SettingsInput, "adjustmentApproval">) => ({
     id: field,
     name: field,
     value: values[field],
@@ -182,6 +188,38 @@ export default function SettingsForm({ initial, timezones }: SettingsFormProps) 
             searchPlaceholder="Search city or GMT"
           />
         </Field>
+
+        <Field compact name="dateFormat" label="Date format" error={errors.dateFormat}>
+          <Dropdown compact name="dateFormat" label="Date format" value={values.dateFormat} options={DATE_FORMATS} onChange={(value) => change("dateFormat", value)} invalid={Boolean(errors.dateFormat)} />
+        </Field>
+
+        <Field compact name="defaultUnit" label="Default unit" hint="Suggested for new products." error={errors.defaultUnit}>
+          <Dropdown
+            compact
+            name="defaultUnit"
+            label="Default unit"
+            value={values.defaultUnit || "none"}
+            options={UNIT_OPTIONS}
+            onChange={(value) => change("defaultUnit", value === "none" ? "" : value)}
+            invalid={Boolean(errors.defaultUnit)}
+          />
+        </Field>
+
+        <Field compact name="taxRate" label="Tax rate (%)" hint="Added on top of order totals, not part of product cost or COGS. A change also applies to existing orders." error={errors.taxRate}>
+          <input {...control("taxRate")} type="text" inputMode="decimal" maxLength={6} className={compactControlClass} />
+        </Field>
+
+        <Field compact name="holdingRate" label="Yearly holding cost (%)" hint="What keeping stock costs a year, as a share of its value." error={errors.holdingRate}>
+          <input {...control("holdingRate")} type="text" inputMode="decimal" maxLength={6} className={compactControlClass} />
+        </Field>
+
+        <label className="flex cursor-pointer items-start gap-3 text-sm md:col-span-2">
+          <input type="checkbox" role="switch" checked={values.adjustmentApproval} onChange={(event) => change("adjustmentApproval", event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-green" />
+          <span>
+            <span className="block font-bold">Approve stock adjustments</span>
+            <span className="text-muted">Stock corrections wait for an owner or admin before they change the stock.</span>
+          </span>
+        </label>
 
         <div className="md:col-span-2">
           <BrandColorField value={values.brandColor} organizationName={values.name} onChange={(color) => change("brandColor", color)} error={errors.brandColor} />

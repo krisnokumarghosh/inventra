@@ -5,13 +5,15 @@ import { CELL } from "@/components/dashboard/list/ListPieces";
 import ProductImage from "@/components/dashboard/products/ProductImage";
 import { PurchaseOrderActions } from "@/components/dashboard/purchase-orders/PurchaseOrderActions";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { formatMoney, unitOf } from "@/lib/product";
+import { returnCode } from "@/lib/return";
 import { canReceive } from "@/lib/receiving";
 import { ORDER_STATUS, canEditPurchaseOrders, orderCode, type PurchaseOrderDetails } from "@/lib/purchase-order";
-import { formatDay, formatQuantity, todayIn } from "@/lib/stock";
+import { formatQuantity, todayIn } from "@/lib/stock";
 
 const LINK = "font-bold hover:text-green hover:underline";
 
@@ -19,13 +21,13 @@ const LINK = "font-bold hover:text-green hover:underline";
 export default async function PurchaseOrderView({ role, id }: { role: MemberRole; id: string }) {
   const { organization } = await requireRole(role);
   const details = await serverFetch<PurchaseOrderDetails>(`/api/purchase-orders/${encodeURIComponent(id)}`);
-  const { order, items, history } = details;
+  const { order, items, history, returns } = details;
 
   const { currency, timezone } = organization;
   const base = dashboardPath(role, "purchase-orders");
   const products = dashboardPath(role, "products");
   const status = ORDER_STATUS[order.status];
-  const moment = (value: string) => new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: timezone }).format(new Date(value));
+  const { moment, day, dayOf } = await organizationDates(timezone);
 
   const facts = [
     {
@@ -36,7 +38,7 @@ export default async function PurchaseOrderView({ role, id }: { role: MemberRole
         </Link>
       ),
     },
-    { label: "Expected delivery", value: order.expectedDate ? formatDay(order.expectedDate) : "Not set" },
+    { label: "Expected delivery", value: order.expectedDate ? day(order.expectedDate) : "Not set" },
     { label: "Ordered", value: order.orderedAt ? moment(order.orderedAt) : "Not ordered" },
     { label: "Created by", value: order.createdBy },
     { label: "Created", value: moment(order.createdAt) },
@@ -122,6 +124,22 @@ export default async function PurchaseOrderView({ role, id }: { role: MemberRole
           </tbody>
         </table>
       </section>
+
+      {returns.length > 0 && (
+        <section className="mt-6 text-sm">
+          <h2 className="font-bold">Sent back to the supplier</h2>
+          <ul className="mt-2 divide-y divide-line border-t border-line">
+            {returns.map((entry) => (
+              <li key={entry.id} className="flex flex-wrap gap-x-3 py-3">
+                <Link href={`${dashboardPath(role, "returns")}/${entry.id}`} className={LINK}>
+                  {returnCode("purchase", entry.number)}
+                </Link>
+                <span className="text-muted">{dayOf(entry.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mt-6 text-sm">
         <h2 className="font-bold">History</h2>

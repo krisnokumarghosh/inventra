@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
-import { listQuery } from "@/lib/list";
+import PageSize from "@/components/dashboard/list/PageSize";
+import { PAGE_SIZE, listQuery } from "@/lib/list";
 
 /** Padding of every cell in a dashboard list. */
 export const CELL = "py-2.5 pr-4 last:pr-0";
@@ -33,10 +34,14 @@ export function ListFooter({ total, page, pages, noun, filter, base }: { total: 
   if (total === 0) return null;
 
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
-      <p className="text-muted">
-        {total} {total === 1 ? noun : `${noun}s`}
-      </p>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <p className="text-muted">
+          {total} {total === 1 ? noun : `${noun}s`}
+        </p>
+        {/* The members list does not read the chosen size yet. */}
+        {total > PAGE_SIZE && !base.endsWith("/members") && <PageSize firstPage={base + listQuery({ ...filter, page: "" })} />}
+      </div>
       {pages > 1 && (
         <nav aria-label="Pages" className="flex items-center gap-2">
           {page > 1 && (

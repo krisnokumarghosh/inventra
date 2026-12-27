@@ -1,7 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { ProductUnit, PurchaseRequestStatus } from "@/generated/prisma/enums";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { REQUEST_STATUS, canCancelRequest, canDecideRequest, type RequestDetails, type RequestInput, type RequestList, type RequestOptions } from "@/lib/purchase-request";
 
@@ -26,7 +26,7 @@ export async function listPurchaseRequests({ organizationId }: ApiMember, params
   };
 
   const total = await prisma.purchaseRequest.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
 
   const direction: "asc" | "desc" = params.get("dir") === "asc" ? "asc" : "desc";
   const sort = params.get("sort");

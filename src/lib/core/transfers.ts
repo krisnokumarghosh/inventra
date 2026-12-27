@@ -1,9 +1,10 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { readSerialIds } from "@/lib/core/serials";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { todayIn } from "@/lib/stock";
-import { TRANSFER_STATUS, type ArrivalLine, type TransferActionInput, type TransferDetails, type TransferInput, type TransferList, type TransferOptions } from "@/lib/transfer";
+import { TRANSFER_ACTIONS, TRANSFER_STATUS, type ArrivalLine, type TransferActionInput, type TransferDetails, type TransferInput, type TransferList, type TransferOptions } from "@/lib/transfer";
 
 /** Newest first, unless a warehouse column is sorted. */
 export async function listTransfers({ organizationId }: ApiMember, params: URLSearchParams): Promise<TransferList> {
@@ -19,7 +20,7 @@ export async function listTransfers({ organizationId }: ApiMember, params: URLSe
   };
 
   const total = await prisma.stockTransfer.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const sort = params.get("sort");
   const direction = params.get("dir") === "desc" ? "desc" : "asc";
   const orderBy: Prisma.StockTransferOrderByWithRelationInput[] =
@@ -57,7 +58,7 @@ export async function getTransfer({ organizationId }: ApiMember, id: string, db:
       fromWarehouse: { select: { name: true } },
       toWarehouse: { select: { name: true } },
       requestedBy: { select: { name: true } },
-      items: { orderBy: [{ product: { name: "asc" } }, { batchNumber: "asc" }], include: { product: { select: { name: true, sku: true, image: true, unit: true } } } },
+      items: { orderBy: [{ product: { name: "asc" } }, { batchNumber: "asc" }], include: { product: { select: { name: true, sku: true, image: true, unit: true, tracksSerial: true } } } },
     },
   });
   if (!transfer) return null;
@@ -69,12 +70,30 @@ export async function getTransfer({ organizationId }: ApiMember, id: string, db:
     select: { id: true, summary: true, createdAt: true, user: { select: { name: true } } },
   });
 
-  const { number, fromWarehouse, toWarehouse, status, note, requestedBy, createdAt } = transfer;
+  const { number, fromWarehouse, toWarehouse, status, note, requestedBy, createdAt, fromWarehouseId } = transfer;
+  const tracked = TRANSFER_ACTIONS.receive.from.includes(status) ? transfer.items.filter((item) => item.product.tracksSerial) : [];
+  const onRecord =
+    tracked.length > 0
+      ? await db.serialNumber.findMany({
+          where: { organizationId, warehouseId: fromWarehouseId, status: "IN_STOCK", productId: { in: tracked.map((item) => item.productId) } },
+          orderBy: { serial: "asc" },
+          select: { id: true, serial: true, productId: true },
+        })
+      : [];
   return {
     transfer: { id, number, from: fromWarehouse.name, to: toWarehouse.name, status, note, requestedBy: requestedBy.name, createdAt: createdAt.toISOString() },
-    items: transfer.items.map(({ id, product, batchNumber, expiryDate, quantity, received, damaged, missing }) => ({
+    serials: [...new Map(tracked.map((item) => [item.productId, item.product.name]))].map(([productId, product]) => ({
+      productId,
+      product,
+      options: onRecord.filter((row) => row.productId === productId).map(({ id, serial }) => ({ id, serial })),
+    })),
+    items: transfer.items.map(({ id, productId, product: { name, sku, image, unit }, batchNumber, expiryDate, quantity, received, damaged, missing }) => ({
       id,
-      ...product,
+      productId,
+      name,
+      sku,
+      image,
+      unit,
       batchNumber,
       expiryDate: expiryDate?.toISOString() ?? null,
       quantity: quantity.toString(),
@@ -119,5 +138,5 @@ export async function readTransferInput(request: Request): Promise<TransferInput
 export async function readTransferAction(request: Request) {
   const body: Record<string, unknown> | null = await request.json().catch(() => null);
   const lines: ArrivalLine[] = list(body?.lines).map((line) => ({ itemId: text(line.itemId), quantity: text(line.quantity), damaged: text(line.damaged), expected: text(line.expected) }));
-  return { action: text(body?.action) as TransferActionInput["action"], lines };
+  return { action: text(body?.action) as TransferActionInput["action"], lines, serialIds: readSerialIds(body?.serialIds) };
 }

@@ -4,14 +4,14 @@ import { formatMoney, unitOf } from "@/lib/product";
 import { REPORT_LABELS, type ReportResult } from "@/lib/report";
 import { ORDER_STATUS, orderCode } from "@/lib/purchase-order";
 import { SALES_STATUS, salesCode } from "@/lib/sales-order";
-import { formatDay, formatQuantity } from "@/lib/stock";
+import { formatQuantity } from "@/lib/stock";
 
 const HEAD = `${CELL} font-semibold`;
 const NUMBER = `${CELL} text-right font-medium whitespace-nowrap tabular-nums`;
 const PILL = "inline-block rounded-full px-2 py-0.5 font-bold print:bg-transparent print:text-black print:border print:border-black";
 
 /** The report as a table. It scrolls sideways on a phone rather than hiding columns, so printing shows everything. */
-export default function ReportTable({ result, currency }: { result: ReportResult; currency: string }) {
+export default function ReportTable({ result, currency, day }: { result: ReportResult; currency: string; day: (value: string) => string }) {
   const caption = <caption className="sr-only">{REPORT_LABELS[result.kind]}</caption>;
 
   if (result.kind === "stock") {
@@ -79,8 +79,8 @@ export default function ReportTable({ result, currency }: { result: ReportResult
                 <td className={CELL}>
                   <span className={`${PILL} ${ORDER_STATUS[row.status as keyof typeof ORDER_STATUS].className}`}>{ORDER_STATUS[row.status as keyof typeof ORDER_STATUS].label}</span>
                 </td>
-                <td className={`${CELL} whitespace-nowrap`}>{formatDay(row.orderedOn)}</td>
-                <td className={`${CELL} whitespace-nowrap`}>{row.expectedOn ? formatDay(row.expectedOn) : <span className="text-muted">Not set</span>}</td>
+                <td className={`${CELL} whitespace-nowrap`}>{day(row.orderedOn)}</td>
+                <td className={`${CELL} whitespace-nowrap`}>{row.expectedOn ? day(row.expectedOn) : <span className="text-muted">Not set</span>}</td>
                 <td className={NUMBER}>{row.lines}</td>
                 <td className={NUMBER}>{formatMoney(row.total, currency)}</td>
               </tr>
@@ -116,8 +116,8 @@ export default function ReportTable({ result, currency }: { result: ReportResult
               <td className={CELL}>
                 <span className={`${PILL} ${SALES_STATUS[row.status as keyof typeof SALES_STATUS].className}`}>{SALES_STATUS[row.status as keyof typeof SALES_STATUS].label}</span>
               </td>
-              <td className={`${CELL} whitespace-nowrap`}>{formatDay(row.orderedOn)}</td>
-              <td className={`${CELL} whitespace-nowrap`}>{row.dueOn ? formatDay(row.dueOn) : <span className="text-muted">Not set</span>}</td>
+              <td className={`${CELL} whitespace-nowrap`}>{day(row.orderedOn)}</td>
+              <td className={`${CELL} whitespace-nowrap`}>{row.dueOn ? day(row.dueOn) : <span className="text-muted">Not set</span>}</td>
               <td className={NUMBER}>{row.lines}</td>
               <td className={NUMBER}>{formatMoney(row.total, currency)}</td>
             </tr>

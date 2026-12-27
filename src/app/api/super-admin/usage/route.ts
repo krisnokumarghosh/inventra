@@ -1,5 +1,5 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { SIGNED_OUT, refuse } from "@/lib/core/member";
 import { getUserSession } from "@/lib/core/session";
 import { getApiSuperAdmin } from "@/lib/core/super-admin";
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     prisma.salesOrder.count(),
     prisma.purchaseOrder.count(),
   ]);
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
 
   const rows = await prisma.organization.findMany({
     where,

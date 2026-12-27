@@ -39,6 +39,7 @@ class Rejected extends Error {}
 export async function POST(_request: Request, { params }: RouteContext<"/api/invite/[token]">) {
   const user = await getUserSession();
   if (!user) return refuse(SIGNED_OUT, 401);
+  if (user.isSuperAdmin) return refuse("A Super Admin account cannot join an organization.", 403);
   const { token } = await params;
   const found = await find(token);
   if (!found) return refuse(INVALID, 404);

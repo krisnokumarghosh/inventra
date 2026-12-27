@@ -5,11 +5,11 @@ import { ArrowRight } from "lucide-react";
 /** `fill` is the colour that floods the pill on hover, `chip` the smaller pill behind the arrow. */
 const TONES = {
   yellow: { root: "bg-yellow text-ink hover:text-white", fill: "bg-green-400", chip: "bg-white text-ink" },
-  white: { root: "bg-white text-ink hover:text-ink", fill: "bg-yellow", chip: "bg-green text-white" },
+  white: { root: "theme-light bg-white text-ink hover:text-ink", fill: "bg-yellow", chip: "bg-green text-white" },
   dark: { root: "bg-ink text-white hover:text-white", fill: "bg-green", chip: "bg-white text-ink" },
   lime: { root: "bg-lime text-ink hover:text-white", fill: "bg-ink", chip: "bg-white text-ink" },
   caramel: { root: "bg-caramel-700 text-white hover:text-white", fill: "bg-ink", chip: "bg-white text-ink" },
-  outline: { root: "border border-ink bg-white text-ink hover:text-white", fill: "bg-ink", chip: "bg-ink text-white group-hover/pill:bg-white group-hover/pill:text-ink" },
+  outline: { root: "border border-ink bg-white text-ink hover:text-white", fill: "bg-ink", chip: "theme-light bg-ink text-white group-hover/pill:bg-white group-hover/pill:text-ink" },
 };
 
 export type PillTone = keyof typeof TONES;

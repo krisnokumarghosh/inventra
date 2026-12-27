@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { canEditSuppliers, supplierErrors, type SupplierDetails, type SupplierErrors, type SupplierInput, type SupplierList } from "@/lib/supplier";
 
@@ -75,7 +75,7 @@ export async function listSuppliers({ organizationId }: ApiMember, params: URLSe
   };
 
   const total = await prisma.supplier.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const direction = params.get("dir") === "desc" ? "desc" : "asc";
   const rows = await prisma.supplier.findMany({
     where,

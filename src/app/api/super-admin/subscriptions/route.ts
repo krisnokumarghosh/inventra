@@ -3,7 +3,7 @@ import { SIGNED_OUT, refuse } from "@/lib/core/member";
 import { getUserSession } from "@/lib/core/session";
 import { getApiSuperAdmin } from "@/lib/core/super-admin";
 import { PLANS } from "@/lib/billing";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import type { SubscriptionList } from "@/lib/super-admin/subscriptions";
 
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     prisma.planPayment.groupBy({ by: ["currency"], _sum: { amount: true }, _count: { _all: true }, orderBy: { currency: "asc" } }),
     prisma.planPayment.count({ where }),
   ]);
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const rows = await prisma.planPayment.findMany({
     where,
     orderBy: [first, { id: "asc" }],

@@ -9,6 +9,7 @@ import {
   FileText,
   Handshake,
   History,
+  ListChecks,
   Lock,
   Package,
   PackageCheck,
@@ -17,7 +18,9 @@ import {
   Settings,
   ShoppingCart,
   SlidersHorizontal,
+  TrendingUp,
   Truck,
+  Undo2,
   Users,
   Wallet,
   Warehouse,
@@ -100,6 +103,20 @@ const MENU: MenuGroup[] = [
         description: "Items that are running low.",
         icon: RefreshCw,
         roles: [...EVERY_AREA, "INVENTORY_MANAGER", "PROCUREMENT_OFFICER"],
+      },
+      {
+        slug: "counts",
+        label: "Cycle counts",
+        description: "Count what is really on the shelves.",
+        icon: ListChecks,
+        roles: [...EVERY_AREA, "INVENTORY_MANAGER", "WAREHOUSE_MANAGER"],
+      },
+      {
+        slug: "insights",
+        label: "Insights",
+        description: "Fast, slow and aging stock.",
+        icon: TrendingUp,
+        roles: [...EVERY_AREA, "INVENTORY_MANAGER", "PROCUREMENT_OFFICER", "FINANCE_OFFICER"],
       },
     ],
   },
@@ -186,6 +203,13 @@ const MENU: MenuGroup[] = [
         icon: Lock,
         roles: [...EVERY_AREA, "SALES_MANAGER"],
       },
+      {
+        slug: "returns",
+        label: "Returns",
+        description: "Goods coming back, and going back.",
+        icon: Undo2,
+        roles: [...EVERY_AREA, "SALES_MANAGER", "WAREHOUSE_MANAGER", "PROCUREMENT_OFFICER"],
+      },
     ],
   },
   {
@@ -256,9 +280,11 @@ const MENU: MenuGroup[] = [
   },
 ];
 
-/** The groups a role can open. Groups with nothing in them are left out. */
-export function menuFor(role: MemberRole) {
-  return MENU.map((group) => ({ ...group, items: group.items.filter((item) => item.roles.includes(role)) })).filter((group) => group.items.length > 0);
+/** The groups a role can open, without the sections a custom role hides. Groups with nothing in them are left out. */
+export function menuFor(role: MemberRole, hidden: readonly string[] = []) {
+  return MENU.map((group) => ({ ...group, items: group.items.filter((item) => item.roles.includes(role) && !hidden.includes(item.slug)) })).filter(
+    (group) => group.items.length > 0,
+  );
 }
 
 /** The name of the group a section belongs to, such as "Inventory" for "products". */

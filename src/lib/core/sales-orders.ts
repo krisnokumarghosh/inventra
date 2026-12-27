@@ -1,8 +1,10 @@
 import { Prisma } from "@/generated/prisma/client";
 import type { ApiMember } from "@/lib/core/member";
-import { pageOf } from "@/lib/list";
+import { readDisplaySettings } from "@/lib/core/settings";
+import { pageOf } from "@/lib/core/page";
+import { kindsFor } from "@/lib/return";
 import { prisma } from "@/lib/prisma";
-import { totalOf } from "@/lib/purchase-order";
+import { taxOf, totalOf } from "@/lib/purchase-order";
 import { SALES_STATUS, type ReservationList, type SalesOptions, type SalesOrderDetails, type SalesOrderInput, type SalesOrderList } from "@/lib/sales-order";
 import { todayIn } from "@/lib/stock";
 
@@ -25,7 +27,7 @@ export async function listSalesOrders({ organizationId }: ApiMember, params: URL
   };
 
   const total = await prisma.salesOrder.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const sort = params.get("sort");
   const direction = params.get("dir") === "desc" ? "desc" : "asc";
   const orderBy: Prisma.SalesOrderOrderByWithRelationInput[] =
@@ -57,7 +59,7 @@ export async function listSalesOrders({ organizationId }: ApiMember, params: URL
 }
 
 /** Null when the organization has no such order. */
-export async function getSalesOrder({ organizationId }: ApiMember, id: string): Promise<SalesOrderDetails | null> {
+export async function getSalesOrder({ organizationId, role }: ApiMember, id: string): Promise<SalesOrderDetails | null> {
   const order = await prisma.salesOrder.findFirst({
     where: { id, organizationId },
     include: {
@@ -93,6 +95,10 @@ export async function getSalesOrder({ organizationId }: ApiMember, id: string): 
     };
   });
 
+  const returns = kindsFor(role).includes("sales")
+    ? await prisma.salesReturn.findMany({ where: { organizationId, salesOrderId: id }, orderBy: { number: "desc" }, select: { id: true, number: true, status: true, createdAt: true } })
+    : [];
+  const { taxRate } = await readDisplaySettings(organizationId);
   const { number, warehouse, customerName, customerPhone, status, dueDate, note, createdBy, createdAt } = order;
   return {
     order: {
@@ -107,9 +113,11 @@ export async function getSalesOrder({ organizationId }: ApiMember, id: string): 
       createdBy: createdBy.name,
       createdAt: createdAt.toISOString(),
       total: totalOf(items),
+      tax: taxOf(totalOf(items), taxRate),
     },
     items,
     history: history.map((entry) => ({ id: entry.id, summary: entry.summary, user: entry.user.name, createdAt: entry.createdAt.toISOString() })),
+    returns: returns.map((entry) => ({ ...entry, createdAt: entry.createdAt.toISOString() })),
   };
 }
 
@@ -167,7 +175,7 @@ export async function listReservations({ organizationId, timezone }: ApiMember, 
   };
 
   const total = await prisma.stockReservation.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const sort = params.get("sort");
   const direction = params.get("dir") === "desc" ? "desc" : "asc";
   const rows = await prisma.stockReservation.findMany({

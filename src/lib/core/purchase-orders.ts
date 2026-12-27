@@ -2,9 +2,11 @@ import { Prisma } from "@/generated/prisma/client";
 import type { ProductUnit, PurchaseOrderStatus } from "@/generated/prisma/enums";
 import type { ApiMember } from "@/lib/core/member";
 import { suggestedQuantities } from "@/lib/core/reorder";
-import { pageOf } from "@/lib/list";
+import { readDisplaySettings } from "@/lib/core/settings";
+import { pageOf } from "@/lib/core/page";
+import { kindsFor } from "@/lib/return";
 import { prisma } from "@/lib/prisma";
-import { ORDER_STATUS, orderCode, totalOf, type PurchaseOrderDetails, type PurchaseOrderInput, type PurchaseOrderList, type PurchaseOrderOptions } from "@/lib/purchase-order";
+import { ORDER_STATUS, orderCode, taxOf, totalOf, type PurchaseOrderDetails, type PurchaseOrderInput, type PurchaseOrderList, type PurchaseOrderOptions } from "@/lib/purchase-order";
 
 const { sql, empty } = Prisma;
 
@@ -24,7 +26,7 @@ export async function listPurchaseOrders({ organizationId }: ApiMember, params: 
   const from = sql`FROM purchase_order o JOIN supplier s ON s.id = o."supplierId" AND s."organizationId" = o."organizationId"`;
 
   const [{ total }] = await prisma.$queryRaw<[{ total: number }]>`SELECT COUNT(*)::int AS total ${from} WHERE ${where}`;
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
 
   const sort = params.get("sort");
   const direction = params.get("dir") === "desc" ? sql`DESC` : sql`ASC`;
@@ -49,7 +51,7 @@ export async function listPurchaseOrders({ organizationId }: ApiMember, params: 
 }
 
 /** One order with its lines and history. Null when the organization has no such order. */
-export async function getPurchaseOrder({ organizationId }: ApiMember, id: string): Promise<PurchaseOrderDetails | null> {
+export async function getPurchaseOrder({ organizationId, role }: ApiMember, id: string): Promise<PurchaseOrderDetails | null> {
   const order = await prisma.purchaseOrder.findFirst({
     where: { id, organizationId },
     include: {
@@ -76,6 +78,10 @@ export async function getPurchaseOrder({ organizationId }: ApiMember, id: string
     price: unitPrice.toString(),
   }));
 
+  const returns = kindsFor(role).includes("purchase")
+    ? await prisma.purchaseReturn.findMany({ where: { organizationId, purchaseOrderId: id }, orderBy: { number: "desc" }, select: { id: true, number: true, createdAt: true } })
+    : [];
+  const { taxRate } = await readDisplaySettings(organizationId);
   return {
     order: {
       id: order.id,
@@ -88,9 +94,11 @@ export async function getPurchaseOrder({ organizationId }: ApiMember, id: string
       createdAt: order.createdAt.toISOString(),
       orderedAt: order.orderedAt?.toISOString() ?? null,
       total: totalOf(items),
+      tax: taxOf(totalOf(items), taxRate),
     },
     items: items.map((item) => ({ ...item, total: totalOf([item]) })),
     history: history.map(({ createdAt, user, ...entry }) => ({ ...entry, createdAt: createdAt.toISOString(), user: user.name })),
+    returns: returns.map((entry) => ({ ...entry, createdAt: entry.createdAt.toISOString() })),
   };
 }
 

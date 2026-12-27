@@ -80,6 +80,9 @@ export default async function WarehousesPage({ role, searchParams }: { role: Mem
                           {warehouse.name}
                         </Link>
                         <p className="wrap-anywhere text-muted">{warehouse.address ?? "No address"}</p>
+                        <Link href={`${base}/${warehouse.id}`} className="font-bold text-green underline">
+                          Bins and places<span className="sr-only"> in {warehouse.name}</span>
+                        </Link>
                         {warehouse.status === "ARCHIVED" && <span className="mt-0.5 inline-block rounded-full bg-mist px-2 py-0.5 font-bold">Archived</span>}
                       </div>
                     </div>

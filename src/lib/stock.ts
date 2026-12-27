@@ -25,7 +25,7 @@ export type StockItem = {
   level: StockLevel;
   expiring: boolean;
   quantities: Quantities;
-  places: { name: string; available: string }[];
+  places: { name: string; available: string; bins: string[] }[];
 };
 
 export type StockCounts = { inStock: number; low: number; out: number; expiring: number };
@@ -35,7 +35,7 @@ export type StockDetails = {
   product: { id: string; name: string; sku: string; image: string | null; unit: ProductUnit; minStock: string; tracksExpiry: boolean; archived: boolean };
   level: StockLevel;
   totals: Quantities;
-  rows: { id: string; warehouse: string; batchNumber: string; expiryDate: string | null; expired: boolean; expiring: boolean; quantities: Quantities }[];
+  rows: { id: string; warehouse: string; bin: string | null; batchNumber: string; expiryDate: string | null; expired: boolean; expiring: boolean; quantities: Quantities }[];
   movements: {
     id: string;
     type: StockMovementType;

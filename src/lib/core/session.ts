@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { auth } from "../auth";
+import { PATH_HEADER, hidesPage } from "../custom-role";
 import { prisma } from "../prisma";
 import { endExpiredTrials } from "./trial";
 
@@ -28,6 +29,8 @@ export const getMembership = async (userId: string) => {
     orderBy: { createdAt: "asc" },
     select: {
       role: true,
+      // What this member's custom role takes away from that role.
+      customRole: { select: { name: true, hiddenSections: true, readOnly: true } },
       organization: {
         select: { id: true, name: true, brandColor: true, currency: true, timezone: true, plan: true, status: true, trialEndsAt: true },
       },
@@ -48,6 +51,8 @@ export const requireRole = async (...roles: MemberRole[]) => {
   const membership = await getMembership(user.id);
   if (!membership) redirect("/onboarding");
   if (!roles.includes(membership.role)) redirect("/unauthorized");
+  const { customRole } = membership;
+  if (customRole && hidesPage(customRole, (await headers()).get(PATH_HEADER))) redirect("/unauthorized");
 
   return membership;
 };

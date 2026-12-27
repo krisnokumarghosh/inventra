@@ -6,6 +6,7 @@ import ListFilters from "@/components/dashboard/list/ListFilters";
 import { CELL, ClearFilters, EmptyList, ListFooter } from "@/components/dashboard/list/ListPieces";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { AUDIT_ENTITIES, AUDIT_FILTER, AUDIT_RESULTS, type AuditList } from "@/lib/audit";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
@@ -14,15 +15,14 @@ import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 const AREAS = [{ value: "all", label: "All areas" }, ...Object.entries(AUDIT_ENTITIES).map(([value, label]) => ({ value, label }))];
 const RESULTS = [{ value: "all", label: "All results" }, ...Object.entries(AUDIT_RESULTS).map(([value, label]) => ({ value, label }))];
 
-/** Shown in the organization's time zone, so every member reads the same time. */
-const formatWhen = (iso: string, timeZone: string) => new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(iso));
-
 export default async function AuditPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
   const { organization } = await requireRole(role);
   const filter = readFilter(AUDIT_FILTER, searchParams);
   const { entries, total, page, pages } = await serverFetch<AuditList>(`/api/audit${listQuery(filter)}`);
 
   const { timezone } = organization;
+  // In the organization's time zone, so every member reads the same time.
+  const { moment } = await organizationDates(timezone);
   const base = dashboardPath(role, "audit");
   const newestFirst = filter.dir !== "asc";
   const dateHref = base + listQuery({ ...filter, dir: newestFirst ? "asc" : "desc", page: "" });
@@ -83,7 +83,7 @@ export default async function AuditPage({ role, searchParams }: { role: MemberRo
               {entries.map((entry) => (
                 <tr key={entry.id} className="transition-colors duration-300 hover:bg-green-50/60">
                   <td className={`${CELL} whitespace-nowrap`}>
-                    <time dateTime={entry.createdAt}>{formatWhen(entry.createdAt, timezone)}</time>
+                    <time dateTime={entry.createdAt}>{moment(entry.createdAt)}</time>
                   </td>
                   <td className={`${CELL} wrap-anywhere`}>
                     <p className="font-bold">{entry.user.name}</p>

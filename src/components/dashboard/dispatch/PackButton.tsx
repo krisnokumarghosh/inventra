@@ -6,16 +6,17 @@ import { Button, Modal } from "@heroui/react";
 import { PackageOpen } from "lucide-react";
 import Field, { messageId } from "@/components/ui/Field";
 import { packOrder } from "@/lib/actions/dispatch";
+import { formatDay } from "@/lib/date";
 import { lineKey, packErrors, type ReadyOrder } from "@/lib/dispatch";
 import { firstInvalid } from "@/lib/focus";
 import { quantityTypingError, unitOf } from "@/lib/product";
 import { salesCode } from "@/lib/sales-order";
-import { formatDay, formatQuantity } from "@/lib/stock";
+import { formatQuantity } from "@/lib/stock";
 import { compactButtonClass, compactControlClass } from "@/lib/styles";
 import { successToast } from "@/lib/toasts";
 
 /** Opens the pick list of one order. `base` is where the new dispatch is shown. */
-export default function PackButton({ order, base }: { order: ReadyOrder; base: string }) {
+export default function PackButton({ order, base, dateFormat }: { order: ReadyOrder; base: string; dateFormat: string }) {
   const [open, setOpen] = useState(false);
   const code = salesCode(order.number);
 
@@ -27,7 +28,7 @@ export default function PackButton({ order, base }: { order: ReadyOrder; base: s
       <Modal.Backdrop isOpen={open} onOpenChange={setOpen} isDismissable={false} className="bg-ink/60">
         <Modal.Container placement="center" scroll="inside">
           <Modal.Dialog className="w-full max-w-xl rounded-2xl! bg-paper p-0 font-medium text-ink">
-            <PackForm order={order} base={base} onClose={() => setOpen(false)} />
+            <PackForm order={order} base={base} dateFormat={dateFormat} onClose={() => setOpen(false)} />
           </Modal.Dialog>
         </Modal.Container>
       </Modal.Backdrop>
@@ -35,7 +36,7 @@ export default function PackButton({ order, base }: { order: ReadyOrder; base: s
   );
 }
 
-function PackForm({ order, base, onClose }: { order: ReadyOrder; base: string; onClose: () => void }) {
+function PackForm({ order, base, dateFormat, onClose }: { order: ReadyOrder; base: string; dateFormat: string; onClose: () => void }) {
   // Everything held goes in, unless the quantity is changed. Expired batches stay out.
   const [lines, setLines] = useState(() => order.lines.map(({ itemId, stockId, quantity, expired }) => ({ itemId, stockId, quantity: expired ? "" : quantity })));
   const [note, setNote] = useState("");
@@ -106,7 +107,7 @@ function PackForm({ order, base, onClose }: { order: ReadyOrder; base: string; o
                     </p>
                     {item.expiryDate && (
                       <p className={item.expired ? "font-bold text-danger" : "text-muted"}>
-                        {item.expired ? "Expired" : "Expires"} {formatDay(item.expiryDate)}
+                        {item.expired ? "Expired" : "Expires"} {formatDay(item.expiryDate, dateFormat)}
                       </p>
                     )}
                   </div>

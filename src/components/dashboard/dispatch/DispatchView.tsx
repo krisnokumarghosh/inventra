@@ -4,22 +4,23 @@ import DashboardPageHeader from "@/components/dashboard/DashboardPageHeader";
 import DispatchActions from "@/components/dashboard/dispatch/DispatchActions";
 import { CELL } from "@/components/dashboard/list/ListPieces";
 import type { MemberRole } from "@/generated/prisma/enums";
+import { organizationDates } from "@/lib/core/dates";
 import { serverFetch } from "@/lib/core/server";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { DISPATCH_STATUS, canDispatch, dispatchCode, type DispatchDetails } from "@/lib/dispatch";
 import { unitOf } from "@/lib/product";
 import { salesCode } from "@/lib/sales-order";
-import { formatDay, formatQuantity } from "@/lib/stock";
+import { formatQuantity } from "@/lib/stock";
 
 export default async function DispatchView({ role, id }: { role: MemberRole; id: string }) {
   const { organization } = await requireRole(role);
-  const { dispatch, items } = await serverFetch<DispatchDetails>(`/api/dispatches/${encodeURIComponent(id)}`);
+  const { dispatch, items, serials } = await serverFetch<DispatchDetails>(`/api/dispatches/${encodeURIComponent(id)}`);
 
   const base = dashboardPath(role, "dispatch");
   const code = dispatchCode(dispatch.number);
-  const moment = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: organization.timezone });
-  const by = (name: string | null, at: string | null) => (name && at ? `${name} · ${moment.format(new Date(at))}` : "Not yet");
+  const { moment, day } = await organizationDates(organization.timezone);
+  const by = (name: string | null, at: string | null) => (name && at ? `${name} · ${moment(at)}` : "Not yet");
   const facts = [
     { label: "Customer", value: [dispatch.customerName, dispatch.customerPhone].filter(Boolean).join(" · ") },
     { label: "Sent from", value: dispatch.warehouse },
@@ -34,7 +35,7 @@ export default async function DispatchView({ role, id }: { role: MemberRole; id:
         <ChevronLeft aria-hidden="true" className="size-4" /> All dispatches
       </Link>
       <DashboardPageHeader title={code} description={`${salesCode(dispatch.orderNumber)} · ${DISPATCH_STATUS[dispatch.status].label}`}>
-        {dispatch.status === "PACKED" && canDispatch(role) && <DispatchActions id={id} code={code} />}
+        {dispatch.status === "PACKED" && canDispatch(role) && <DispatchActions id={id} code={code} serials={serials} />}
       </DashboardPageHeader>
 
       <dl className="mt-6 grid grid-cols-4 gap-x-6 gap-y-3 text-sm max-md:grid-cols-2">
@@ -73,7 +74,7 @@ export default async function DispatchView({ role, id }: { role: MemberRole; id:
                 </p>
                 {item.expiryDate && (
                   <p className={item.expired ? "font-bold text-danger" : "text-muted"}>
-                    {item.expired ? "Expired" : "Expires"} {formatDay(item.expiryDate)}
+                    {item.expired ? "Expired" : "Expires"} {day(item.expiryDate)}
                   </p>
                 )}
               </td>

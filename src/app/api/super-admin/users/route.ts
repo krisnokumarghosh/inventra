@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { SIGNED_OUT, refuse } from "@/lib/core/member";
 import { getUserSession } from "@/lib/core/session";
 import { getApiSuperAdmin } from "@/lib/core/super-admin";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import type { AccountList } from "@/lib/super-admin/users";
 
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     sort === "name" ? { name: direction } : sort === "email" ? { email: direction } : { createdAt: sort === "joined" ? direction : "desc" };
 
   const total = await prisma.user.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const rows = await prisma.user.findMany({
     where,
     orderBy: [first, { id: "asc" }],

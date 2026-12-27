@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Building2, ChartColumn, CreditCard, History, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
 import SignOutButton from "@/components/authentication/SignOutButton";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import Wordmark from "@/components/ui/Wordmark";
 
 const ITEMS = [
@@ -55,6 +56,7 @@ export default function SuperAdminShell({ user, children }: { user: { name: stri
             <p className="truncate text-sm leading-tight font-bold">{user.name}</p>
             <p className="truncate text-xs text-muted">{user.email}</p>
           </div>
+          <ThemeToggle className="size-8 max-lg:size-11" />
           <SignOutButton iconOnly />
         </div>
       </aside>

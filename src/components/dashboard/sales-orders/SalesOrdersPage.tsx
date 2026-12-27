@@ -6,19 +6,21 @@ import { CELL, ClearFilters, EmptyList, ListFooter, SortHeader } from "@/compone
 import { NewSalesOrder } from "@/components/dashboard/sales-orders/SalesOrderActions";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { serverFetch } from "@/lib/core/server";
+import { formatDay } from "@/lib/date";
 import { requireRole } from "@/lib/core/session";
 import { dashboardPath } from "@/lib/dashboard-menu";
 import { listQuery, readFilter, type SearchParams } from "@/lib/list";
 import { formatMoney } from "@/lib/product";
 import { SALES_FILTER, SALES_STATUS, canEditSalesOrders, salesCode, type SalesOrderList } from "@/lib/sales-order";
-import { formatDay, todayIn } from "@/lib/stock";
+import type { DisplaySettings } from "@/lib/settings";
+import { todayIn } from "@/lib/stock";
 
 const STATUSES = [{ value: "all", label: "All statuses" }, ...Object.entries(SALES_STATUS).map(([value, { label }]) => ({ value, label }))];
 
 export default async function SalesOrdersPage({ role, searchParams }: { role: MemberRole; searchParams: SearchParams }) {
   const { organization } = await requireRole(role);
   const filter = readFilter(SALES_FILTER, searchParams);
-  const { orders, total, page, pages } = await serverFetch<SalesOrderList>(`/api/sales-orders${listQuery(filter)}`);
+  const [{ orders, total, page, pages }, { dateFormat, taxRate }] = await Promise.all([serverFetch<SalesOrderList>(`/api/sales-orders${listQuery(filter)}`), serverFetch<DisplaySettings>("/api/settings/display")]);
 
   const base = dashboardPath(role, "sales-orders");
   const canEdit = canEditSalesOrders(role);
@@ -26,7 +28,7 @@ export default async function SalesOrdersPage({ role, searchParams }: { role: Me
 
   return (
     <>
-      <DashboardPageHeader title="Sales orders" description="Orders from your customers.">
+      <DashboardPageHeader title="Sales orders" description={`Orders from your customers.${Number(taxRate) > 0 ? " Totals in the list are before tax." : ""}`}>
         {canEdit && <NewSalesOrder currency={organization.currency} today={todayIn(organization.timezone)} base={base} />}
       </DashboardPageHeader>
 
@@ -67,7 +69,7 @@ export default async function SalesOrdersPage({ role, searchParams }: { role: Me
                       </Link>
                     </td>
                     <td className={`${CELL} wrap-anywhere`}>{order.customer}</td>
-                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{order.dueDate ? formatDay(order.dueDate) : <span className="text-muted">Not set</span>}</td>
+                    <td className={`${CELL} whitespace-nowrap max-md:hidden`}>{order.dueDate ? formatDay(order.dueDate, dateFormat) : <span className="text-muted">Not set</span>}</td>
                     <td className={`${CELL} text-right whitespace-nowrap tabular-nums`}>{formatMoney(order.total, organization.currency)}</td>
                     <td className={CELL}>
                       <span className={`inline-block rounded-full px-2 py-0.5 font-bold ${status.className}`}>{status.label}</span>

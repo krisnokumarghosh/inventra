@@ -1,7 +1,7 @@
 import { SIGNED_OUT, refuse } from "@/lib/core/member";
 import { getUserSession } from "@/lib/core/session";
 import { getApiSuperAdmin } from "@/lib/core/super-admin";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import type { FailedLoginList } from "@/lib/super-admin/security";
 
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const where = search ? { OR: [{ email: { contains: search, mode: "insensitive" as const } }, { ip: { contains: search } }] } : {};
 
   const [total, lastDay] = await Promise.all([prisma.failedLogin.count({ where }), prisma.failedLogin.count({ where: { createdAt: { gte: new Date(Date.now() - 86_400_000) } } })]);
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const rows = await prisma.failedLogin.findMany({ where, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip, take });
 
   const list: FailedLoginList = { attempts: rows.map(({ createdAt, ...row }) => ({ ...row, at: createdAt.toISOString() })), lastDay, total, page, pages };

@@ -22,10 +22,12 @@ const FORMS = [
   { slug: "sales-orders", label: "Sales order", allowed: canEditSalesOrders },
 ];
 
+type QuickAddProps = { role: MemberRole; customRole?: { hiddenSections: string[]; readOnly: boolean } | null; onNavigate?: () => void };
+
 /** Opens the "add" form of a page straight away. Roles that can only look do not get the button. */
-export default function QuickAdd({ role, onNavigate }: { role: MemberRole; onNavigate?: () => void }) {
+export default function QuickAdd({ role, customRole, onNavigate }: QuickAddProps) {
   const router = useRouter();
-  const forms = FORMS.filter(({ allowed }) => allowed(role));
+  const forms = FORMS.filter(({ slug, allowed }) => allowed(role) && !customRole?.readOnly && !customRole?.hiddenSections.includes(slug));
   if (forms.length === 0) return null;
 
   return (

@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { SIGNED_OUT, refuse } from "@/lib/core/member";
 import { getUserSession } from "@/lib/core/session";
 import { getApiSuperAdmin } from "@/lib/core/super-admin";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { PLANS } from "@/lib/billing";
 import { prisma } from "@/lib/prisma";
 import type { OrganizationList } from "@/lib/super-admin/organizations";
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   };
 
   const total = await prisma.organization.count({ where });
-  const { page, pages, skip, take } = pageOf(params.get("page"), total);
+  const { page, pages, skip, take } = await pageOf(params.get("page"), total);
   const sort = params.get("sort");
   const direction = params.get("dir") === "desc" ? "desc" : "asc";
   // Newest first until a column is picked.

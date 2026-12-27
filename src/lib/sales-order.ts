@@ -1,5 +1,7 @@
+import type { ReturnStatus } from "@/generated/prisma/enums";
 import type { MemberRole, ProductUnit, SalesOrderStatus } from "@/generated/prisma/enums";
 import { isPrice } from "@/lib/product";
+import type { OrderTax } from "@/lib/purchase-order";
 import { quantityError } from "@/lib/stock";
 
 export const SALES_EDITORS: MemberRole[] = ["OWNER", "ADMIN", "SALES_MANAGER"];
@@ -45,11 +47,15 @@ export type SalesOrderDetails = {
     note: string | null;
     createdBy: string;
     createdAt: string;
+    /** Of the lines, before tax. */
     total: string;
+    tax: OrderTax | null;
   };
   /** `held` is reserved for this order, `sent` has left, `backorder` is the rest. */
   items: { productId: string; name: string; sku: string; image: string | null; unit: ProductUnit; quantity: string; price: string; total: string; held: string; sent: string; backorder: string; batches: string[] }[];
   history: { id: string; summary: string; user: string; createdAt: string }[];
+  /** Customer returns of this order. Empty for roles that may not see returns. */
+  returns: { id: string; number: number; status: ReturnStatus; createdAt: string }[];
 };
 
 export type SalesOptions = {

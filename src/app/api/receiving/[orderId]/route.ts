@@ -4,7 +4,8 @@ import { OPEN_STATUSES, getReceiving, readReceiveInput } from "@/lib/core/receiv
 import { findMenuItem } from "@/lib/dashboard-menu";
 import { prisma } from "@/lib/prisma";
 import { orderCode } from "@/lib/purchase-order";
-import { arrived, canReceive, receiptCode, receiveErrors, thousandths } from "@/lib/receiving";
+import { arrived, canReceive, inBaseUnits, receiptCode, receiveErrors, thousandths } from "@/lib/receiving";
+import { parseSerials } from "@/lib/serial";
 
 const NOT_FOUND = "We could not find this order.";
 
@@ -47,21 +48,34 @@ export async function POST(request: Request, { params }: RouteContext<"/api/rece
         if (!warehouse || Object.keys(errors).length > 0) return refuse("Check the highlighted fields.", 400, errors);
 
         // Sorted, so two deliveries with the same products lock them in the same order.
-        const lines = input.lines.filter(arrived).sort((a, b) => a.productId.localeCompare(b.productId));
+        // From here on every quantity is in the product's own unit, whatever pack it was typed in.
+        const lines = input.lines
+          .filter(arrived)
+          .map((line) => {
+            const factor = details.lines.find(({ productId }) => productId === line.productId)!.units.find(({ id }) => id === line.unitId)?.factor ?? "1";
+            return { ...line, quantity: line.quantity && inBaseUnits(line.quantity, factor)!, damaged: line.damaged && inBaseUnits(line.damaged, factor)!, serials: parseSerials(line.serials) };
+          })
+          .sort((a, b) => a.productId.localeCompare(b.productId));
         await db.$queryRaw`SELECT id FROM product WHERE id IN (${Prisma.join(lines.map(({ productId }) => productId))}) AND "organizationId" = ${organizationId} ORDER BY id FOR NO KEY UPDATE`;
         const prices = new Map((await db.purchaseOrderItem.findMany({ where: { organizationId, purchaseOrderId: orderId }, select: { productId: true, unitPrice: true } })).map((item) => [item.productId, item.unitPrice]));
 
         const places = [];
-        const batchErrors: Record<string, { expiryDate: string }> = {};
+        const lineErrors: Record<string, { expiryDate?: string; serials?: string }> = {};
         for (const line of lines) {
-          const tracksExpiry = details.lines.find(({ productId }) => productId === line.productId)!.tracksExpiry;
+          const { tracksExpiry, tracksSerial } = details.lines.find(({ productId }) => productId === line.productId)!;
+          if (!tracksSerial) line.serials = [];
+          else if (line.serials.length > 0) {
+            // Checked under the product lock, so two deliveries cannot record the same number.
+            const taken = await db.serialNumber.findFirst({ where: { organizationId, productId: line.productId, serial: { in: line.serials } }, select: { serial: true } });
+            if (taken) lineErrors[line.productId] = { serials: `Serial number ${taken.serial} is already recorded for this product.` };
+          }
           const batchNumber = tracksExpiry ? line.batchNumber : "";
           const expiryDate = tracksExpiry ? new Date(line.expiryDate) : null;
           const known = await db.stock.findFirst({ where: { organizationId, productId: line.productId, batchNumber }, select: { expiryDate: true } });
-          if (known && known.expiryDate?.getTime() !== expiryDate?.getTime()) batchErrors[line.productId] = { expiryDate: "This batch already has another expiry date." };
+          if (known && known.expiryDate?.getTime() !== expiryDate?.getTime()) lineErrors[line.productId] = { ...lineErrors[line.productId], expiryDate: "This batch already has another expiry date." };
           places.push({ line, batchNumber, expiryDate });
         }
-        if (Object.keys(batchErrors).length > 0) return refuse("Check the highlighted fields.", 400, { line: batchErrors });
+        if (Object.keys(lineErrors).length > 0) return refuse("Check the highlighted fields.", 400, { line: lineErrors });
 
         const last = await db.goodsReceipt.aggregate({ where: { organizationId }, _max: { number: true } });
         const number = (last._max.number ?? 0) + 1;
@@ -74,6 +88,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/rece
           const { productId } = line;
           const quantity = line.quantity || "0";
           const damaged = line.damaged || "0";
+          if (line.serials.length > 0) await db.serialNumber.createMany({ data: line.serials.map((serial) => ({ organizationId, productId, warehouseId, serial })) });
           await db.goodsReceiptItem.create({ data: { organizationId, receiptId: receipt.id, productId, batchNumber, expiryDate, quantity, damaged } });
           await db.stock.upsert({
             where: { warehouseId_productId_batchNumber: { warehouseId, productId, batchNumber } },

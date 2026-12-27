@@ -27,6 +27,19 @@
   --color-danger: #c4291c;
   --color-danger-100: #fbdedb;
 
+  /* Ink that stays dark in both themes, for gradients and text on light colours. */
+  --color-night: #17362e;
+
+  /*
+   * Solid blocks that carry white text. They keep these colours in the dark
+   * theme, while `text-ink`, `text-green` and the like turn light.
+   */
+  --background-color-ink: #17362e;
+  --background-color-green: #005a46;
+  --background-color-green-400: #267362;
+  --background-color-caramel-700: #945a14;
+  --background-color-danger: #c4291c;
+
   --breakpoint-sm: 30rem;
   --breakpoint-md: 48rem;
   --breakpoint-lg: 62rem;
@@ -64,6 +77,102 @@
 :root {
   --accent: var(--color-green);
   --focus: var(--color-ink);
+}
+
+/*
+ * Dark theme. `data-theme` on <html> (set by the script in the root layout)
+ * switches both HeroUI and these tokens, so components need no `dark:` classes.
+ * Screen only: printing stays light.
+ */
+@media screen {
+  :root[data-theme="dark"] {
+    --color-ink: #e6efec;
+    --color-paper: #101916;
+    --color-muted: #9db3ac;
+    --color-mist: #25332e;
+    --color-line: #354740;
+    --color-green: #6fd0b4;
+    --color-green-50: #17261f;
+    --color-green-100: #213a30;
+    --color-yellow-100: #3d3514;
+    --color-lime-100: #2a3616;
+    --color-lime-700: #b4d84a;
+    --color-sand: #2e2a1f;
+    --color-caramel-700: #e3ab6a;
+    --color-danger: #ff8a7d;
+    --color-danger-100: #3d1c18;
+    --color-surface-raised: #18241f;
+    /* A little lighter than in light, so bars and buttons show on the dark page. */
+    --background-color-green: #006a52;
+
+    /* HeroUI's own surfaces, matched to ours. */
+    --accent: #0f7a60;
+    --background: var(--color-paper);
+    --foreground: var(--color-ink);
+    --surface: var(--color-surface-raised);
+    --overlay: var(--color-surface-raised);
+    --field-background: var(--color-surface-raised);
+    --default: var(--color-mist);
+    --segment: var(--color-mist);
+    --border: var(--color-line);
+  }
+
+  /*
+   * Yellow, lime and caramel stay bright, so everything on them uses the light
+   * theme's colours. `theme-light` does the same for a control that must stay white.
+   */
+  :where(:root[data-theme="dark"])
+    :where(.theme-light, .bg-yellow, .bg-lime, .bg-caramel, .hover\:bg-yellow:hover, .has-checked\:bg-yellow:has(:checked), .data-\[selected\=true\]\:bg-yellow[data-selected="true"]) {
+    --color-ink: #17362e;
+    --color-muted: #5a7069;
+    --color-mist: #ebebeb;
+    --color-line: #d1d7d5;
+    --color-green: #005a46;
+    --color-green-50: #edf5f2;
+    --color-green-100: #d3e6e0;
+    --color-yellow-100: #fff1bd;
+    --color-lime-100: #e6f1c6;
+    --color-lime-700: #5a7610;
+    --color-sand: #eee3cb;
+    --color-caramel-700: #945a14;
+    --color-danger: #c4291c;
+    --color-danger-100: #fbdedb;
+  }
+}
+
+@layer components {
+  @media screen {
+    /* Text that only inherits its colour must change with the surface too. */
+    :where(:root[data-theme="dark"]) :where(.theme-light, .bg-yellow, .bg-lime, .bg-caramel) {
+      color: var(--color-ink);
+    }
+  }
+}
+
+/*
+ * `white` itself stays white (text on dark blocks, translucent overlays), so the
+ * few utilities that paint a white card are pointed at the dark surface instead.
+ */
+@layer utilities {
+  @media screen {
+    :where(:root[data-theme="dark"]) {
+      .bg-white:not(:where(.theme-light, .bg-yellow, .bg-lime, .theme-light *, .bg-yellow *, .bg-lime *)) {
+        background-color: var(--color-surface-raised);
+      }
+
+      .bg-white\/85 {
+        background-color: color-mix(in oklab, var(--color-surface-raised) 85%, transparent);
+      }
+
+      .to-white {
+        --tw-gradient-to: var(--color-surface-raised);
+      }
+
+      .ring-white {
+        --tw-ring-color: var(--color-surface-raised);
+      }
+    }
+  }
 }
 
 /* Type scale: phone values first, then tablet and desktop. */
@@ -189,7 +298,7 @@
 
   ::selection {
     background-color: var(--color-yellow);
-    color: var(--color-ink);
+    color: var(--color-night);
   }
 
   :focus-visible {

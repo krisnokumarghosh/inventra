@@ -6,7 +6,7 @@ import { USER_LIMITS } from "@/lib/member";
 import { WAREHOUSE_LIMITS } from "@/lib/warehouse";
 import { getUserSession } from "@/lib/core/session";
 import { getApiSuperAdmin } from "@/lib/core/super-admin";
-import { pageOf } from "@/lib/list";
+import { pageOf } from "@/lib/core/page";
 import { prisma } from "@/lib/prisma";
 import { TRIAL_DAYS, type OrganizationDetails } from "@/lib/super-admin/organizations";
 
@@ -41,7 +41,7 @@ export async function GET(request: Request, { params }: Context) {
   if (!found) return refuse(NOT_FOUND, 404);
 
   const { _count, createdAt, trialEndsAt, ...organization } = found;
-  const { page, pages, skip, take } = pageOf(new URL(request.url).searchParams.get("page"), _count.members);
+  const { page, pages, skip, take } = await pageOf(new URL(request.url).searchParams.get("page"), _count.members);
   const [users, activeWarehouses, members, payments] = await Promise.all([
     usersUsed(id),
     prisma.warehouse.count({ where: { organizationId: id, status: "ACTIVE" } }),
