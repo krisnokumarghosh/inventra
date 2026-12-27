@@ -20,6 +20,8 @@ model User {
   image         String?
   phone         String?
   isSuperAdmin  Boolean           @default(false)
+  /// Set while the Super Admin has switched the account off.
+  disabledAt    DateTime?
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   sessions      Session[]
@@ -140,6 +142,8 @@ model Organization {
   brandColor       String
   plan             Plan               @default(STARTER)
   status           OrganizationStatus @default(ACTIVE)
+  /// Set while the plan is a free trial. When it passes, the plan returns to Starter.
+  trialEndsAt    DateTime?
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
   members          Member[]
@@ -287,8 +291,9 @@ model Product {
 /// Who did what, including attempts that were refused.
 model AuditLog {
   id             String       @id @default(cuid())
-  organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// Empty only for a Super Admin's change to an account that belongs to no organization.
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
   userId         String
   user           User         @relation(fields: [userId], references: [id])
   action         String
@@ -982,4 +987,16 @@ model JoinRequest {
 
   @@index([organizationId])
   @@map("join_request")
+}
+
+/// A sign-in that was refused for a wrong email or password.
+model FailedLogin {
+  id        String   @id @default(cuid())
+  email     String
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([email, createdAt])
+  @@map("failed_login")
 }

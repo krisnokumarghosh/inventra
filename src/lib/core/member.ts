@@ -10,10 +10,11 @@ type AuditEntry = { action: string; entity: "product" | "category" | "warehouse"
 export async function getApiMember() {
   const user = await getUserSession();
   const membership = user && (await getMembership(user.id));
-  if (!membership) return null;
+  // A suspended organization's data is closed to all its members.
+  if (!membership || membership.organization.status === "SUSPENDED") return null;
 
-  const { id, plan, timezone } = membership.organization;
-  return { userId: user.id, role: membership.role, organizationId: id, plan, timezone };
+  const { id, plan, timezone, trialEndsAt } = membership.organization;
+  return { userId: user.id, role: membership.role, organizationId: id, plan, timezone, onTrial: trialEndsAt !== null };
 }
 
 export type ApiMember = NonNullable<Awaited<ReturnType<typeof getApiMember>>>;

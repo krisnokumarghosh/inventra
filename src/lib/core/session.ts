@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { auth } from "../auth";
 import { prisma } from "../prisma";
+import { endExpiredTrials } from "./trial";
 
 export const getUserSession = async () => {
   const session = await auth.api.getSession({
@@ -21,17 +22,23 @@ export const requireUser = async () => {
 };
 
 /** The user's organization and their role in it, or null when they have not joined one. */
-export const getMembership = async (userId: string) =>
-  prisma.member.findFirst({
+export const getMembership = async (userId: string) => {
+  const membership = await prisma.member.findFirst({
     where: { userId, status: "ACTIVE" },
     orderBy: { createdAt: "asc" },
     select: {
       role: true,
       organization: {
-        select: { id: true, name: true, brandColor: true, currency: true, timezone: true, plan: true, status: true },
+        select: { id: true, name: true, brandColor: true, currency: true, timezone: true, plan: true, status: true, trialEndsAt: true },
       },
     },
   });
+  const organization = membership?.organization;
+  if (!organization?.trialEndsAt || organization.trialEndsAt > new Date()) return membership;
+
+  await endExpiredTrials(organization.id);
+  return { ...membership!, organization: { ...organization, plan: "STARTER" as const, trialEndsAt: null } };
+};
 
 export type Membership = NonNullable<Awaited<ReturnType<typeof getMembership>>>;
 

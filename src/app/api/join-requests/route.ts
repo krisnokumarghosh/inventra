@@ -19,6 +19,7 @@ export async function POST(request: Request) {
   const user = await getUserSession();
   if (!user) return refuse(SIGNED_OUT, 401);
   if (!user.emailVerified) return refuse("Verify your email first.", 403);
+  if (user.isSuperAdmin) return refuse("A Super Admin account cannot join an organization.", 403);
   if (await getMembership(user.id)) return refuse("Your account already belongs to an organization.", 409);
 
   const body: Record<string, unknown> | null = await request.json().catch(() => null);

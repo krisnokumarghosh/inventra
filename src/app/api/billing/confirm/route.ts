@@ -37,9 +37,9 @@ export async function POST(request: Request) {
       const saved = await db.planPayment.findUnique({ where: { stripeSessionId: sessionId } });
       if (saved) return saved;
 
-      const current = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { plan: true } });
+      const current = await db.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { plan: true, trialEndsAt: true } });
       // Never downwards, if a bigger plan was paid for in the meantime.
-      if (isUpgrade(current.plan, plan)) await db.organization.update({ where: { id: organizationId }, data: { plan } });
+      if (current.trialEndsAt || isUpgrade(current.plan, plan)) await db.organization.update({ where: { id: organizationId }, data: { plan, trialEndsAt: null } });
       await writeAudit(member, { ...audit, entityId: organizationId, summary: `Paid ${priceText(amount)} for the ${PLAN_NAMES[plan]} plan` }, db);
       return db.planPayment.create({ data: { organizationId, userId, plan, amount, currency: session.currency!, stripeSessionId: sessionId } });
     });

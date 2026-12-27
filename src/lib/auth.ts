@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { after } from "next/server";
 import { sendEmail } from "./core/email";
 import { prisma } from "./prisma";
@@ -22,6 +22,8 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
+      // The Super Admin's password is never reset by email: whoever holds that inbox would control every organization.
+      if ((user as { isSuperAdmin?: boolean }).isSuperAdmin) return;
       // Sent after the reply, so the response time does not reveal whether the account exists.
       after(async () => {
         try {
@@ -54,7 +56,31 @@ export const auth = betterAuth({
       isSuperAdmin: { type: "boolean", defaultValue: false, input: false },
     },
   },
+  hooks: {
+    // Wrong passwords are kept for the Super Admin's security page.
+    after: createAuthMiddleware(async (ctx) => {
+      const result = ctx.context.returned;
+      if (ctx.path !== "/sign-in/email" || !(result instanceof APIError) || result.status !== "UNAUTHORIZED") return;
+
+      const email = String(ctx.body?.email ?? "").trim().toLowerCase().slice(0, 254);
+      const ip = ctx.headers?.get("x-forwarded-for")?.split(",")[0].trim().slice(0, 45) || null;
+      try {
+        await prisma.failedLogin.create({ data: { email, ip } });
+      } catch (error) {
+        console.error("Could not record a failed sign-in", error);
+      }
+    }),
+  },
   databaseHooks: {
+    session: {
+      create: {
+        // Every way of signing in makes a session, so this is where a disabled account is stopped.
+        before: async (session) => {
+          const user = await prisma.user.findUnique({ where: { id: session.userId }, select: { disabledAt: true } });
+          if (user?.disabledAt) throw new APIError("FORBIDDEN", { code: "ACCOUNT_DISABLED", message: "This account has been disabled." });
+        },
+      },
+    },
     user: {
       create: { before: async (user) => assertValidProfile(user) },
       update: { before: async (user) => assertValidProfile(user) },
