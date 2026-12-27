@@ -1,216 +1,321 @@
 # Inventra
 
-Inventra is a multi-tenant inventory management system for retailers, distributors, wholesalers and businesses with several warehouses.
+Inventra is a multi-tenant inventory management SaaS for retailers, distributors, wholesalers, and businesses that manage products, stock, suppliers, purchasing, sales, warehouses, and finance.
 
-"Multi-tenant" means many companies use the same app, and each company only sees its own data.
+**Multi-tenant** means multiple organizations use the same application while each organization's data is isolated from the others.
 
-## Where we are now
+> **Repository note:** This README describes the source code in the supplied project archive. The archive contains the Prisma configuration and generated-client import, but does not contain `prisma/schema.prisma` or `prisma/migrations/`. Those files are required to create or migrate the database and should be restored from the team's source repository before running Prisma migrations.
 
-| Part | Status |
-| --- | --- |
-| Landing page | Done (the figures and testimonials are sample content) |
-| Registration, login, logout | Done |
-| Create organization | Done. New organizations start on the free Starter plan |
-| Join organization | Not built yet |
-| Dashboard | Role-based sidebar and home page. Sections that are not built yet show a placeholder |
-| Products and categories | Done |
-| Warehouses | Done: add, edit, archive. Bins are not built yet |
-| Stock | Done: levels, batches, expiry, opening stock and history |
-| Adjustments | Done: correct a count, change a condition, remove stock. There is no approval step yet |
-| Suppliers | Done: contact details, delivery and payment days, products with prices, cheapest supplier. Performance and payments need purchase orders first |
-| Transfers, purchase orders, sales, finance | Not built yet |
+## Contents
 
-## Tech stack
+- [Technology stack](#technology-stack)
+- [Roles and access](#roles-and-access)
+- [Application routes](#application-routes)
+- [API routes](#api-routes)
+- [Project structure](#project-structure)
+- [Authentication and organization flow](#authentication-and-organization-flow)
+- [Business modules](#business-modules)
+- [Environment variables](#environment-variables)
+- [Run locally](#run-locally)
+- [Database and Prisma](#database-and-prisma)
+- [Development checks](#development-checks)
+- [Security and development notes](#security-and-development-notes)
 
-| Tool | What we use it for |
-| --- | --- |
-| Next.js 16 (App Router) + React 19 | Pages and server code in one project |
-| TypeScript | Type safety |
-| Tailwind CSS 4 + HeroUI 3 | Styling and ready-made buttons, links and toasts |
-| Motion, Lenis | Animations and smooth scrolling |
-| Better Auth | Sign up, log in and sessions |
-| Prisma 7 | Talking to the database from TypeScript |
-| PostgreSQL on Neon | The hosted database |
+## Technology stack
 
-## Run it on your computer
+| Technology | Purpose |
+|---|---|
+| Next.js 16 App Router | Application routes, layouts, server rendering and route handlers |
+| React 19 | User interface |
+| TypeScript | Static typing |
+| Tailwind CSS 4 | Styling |
+| HeroUI 3 | UI components |
+| Motion | UI animation |
+| Lenis | Smooth scrolling |
+| lucide-react / react-icons | Icons |
+| Better Auth | Authentication, sessions, email verification and password reset |
+| Prisma 7 | Database access and schema tooling |
+| PostgreSQL | Relational database |
+| `@prisma/adapter-pg` | PostgreSQL adapter for Prisma |
+| Stripe | Billing integration |
+| Nodemailer | Transactional email delivery |
 
-1. Install the packages:
+## Roles and access
 
-   ```bash
-   npm install
-   ```
+The dashboard has a separate route namespace for each organization-member role. Role labels and the shared navigation/access list are defined in `src/lib/dashboard-menu.ts`.
 
-2. Create a file named `.env` in the project root. Ask a teammate for the values, and never commit this file.
+| Role | Dashboard base path | Main areas exposed in navigation |
+|---|---|---|
+| Owner | `/dashboard/owner` | All operational areas, members, audit history, billing and settings |
+| Admin | `/dashboard/admin` | All operational areas, members, audit history and settings |
+| Inventory Manager | `/dashboard/inventory-manager` | Products, stock, adjustments, reorder, warehouses and transfers |
+| Warehouse Manager | `/dashboard/warehouse-manager` | Products, stock, warehouses, transfers, receiving and dispatch |
+| Procurement Officer | `/dashboard/procurement-officer` | Products, stock, reorder, suppliers, purchase requests, quotations, purchase orders and receiving |
+| Sales Manager | `/dashboard/sales-manager` | Products, stock, sales orders, reservations and dispatch |
+| Finance Officer | `/dashboard/finance-officer` | Products, stock, suppliers, purchase orders, sales orders, valuation, profit, payments and reports |
+| Viewer | `/dashboard/viewer` | Read-oriented access to operational areas and audit history |
 
-   ```bash
-   DATABASE_URL=          # Neon connection string
-   DIRECT_URL=            # Neon direct connection string (not used by the code yet)
-   BETTER_AUTH_SECRET=    # long random string
-   BETTER_AUTH_URL=http://localhost:3000
-   NEXT_PUBLIC_BASE_URL=http://localhost:3000   # the site's own address, used by serverFetch and serverMutation
-   ```
+The navigation list is not a replacement for backend authorization. Every data-changing operation must enforce permissions on the server. The Viewer role is intended for viewing; server-side mutation checks remain essential.
 
-3. Create the database tables and generate the Prisma client:
+A user-level `isSuperAdmin` field is configured in Better Auth as a non-input additional field, defaulting to `false`. It is separate from the organization-member roles above.
 
-   ```bash
-   npx prisma migrate deploy
-   npx prisma generate
-   ```
+## Application routes
 
-4. Start the app and open <http://localhost:3000>:
+The route groups `(home)` and `(dash)` are Next.js route groups; their names do not appear in the URL.
 
-   ```bash
-   npm run dev
-   ```
+### Public and account routes
 
-## Architecture
+| URL | Purpose |
+|---|---|
+| `/` | Public landing page |
+| `/register` | Account registration |
+| `/login` | Sign in |
+| `/forgot-password` | Request a password reset |
+| `/reset-password` | Set a new password |
+| `/invite/[token]` | Open an organization invitation |
+| `/onboarding` | Choose an organization onboarding path |
+| `/onboarding/create` | Create an organization |
 
-```text
-Browser (pages and forms)
-   |
-   |  auth-client.ts sends sign-up / log-in requests
-   v
-/api/auth/*  (Next.js route)
-   |
-   v
-auth.ts (Better Auth: checks the data, creates the user and session)
-   |
-   v
-prisma.ts (Prisma)  --->  PostgreSQL on Neon
-```
+### Shared dashboard routes
 
-Pages run on the server by default. A file starts with `"use client"` only when it needs state, effects or animation.
+| URL | Purpose |
+|---|---|
+| `/dashboard` | Dashboard entry/role routing |
+| `/dashboard/[role]` | Role-specific dashboard home |
+| `/dashboard/unauthorized` | Access-denied page |
 
-## Folder structure
+### Role dashboard sections
+
+The following section routes are present in the role-specific App Router folders. A section is available to a role only when permitted by the menu/access configuration and the server-side checks.
+
+| Section URL suffix | Purpose |
+|---|---|
+| `products` | Product catalogue and product details |
+| `stock` | Stock overview and stock details |
+| `adjustments` | Stock corrections and adjustment history |
+| `reorder` | Items requiring replenishment |
+| `warehouses` | Warehouse management |
+| `transfers` | Inter-warehouse stock transfers and transfer details |
+| `receiving` | Receiving against purchase orders |
+| `dispatch` | Dispatch workflow and dispatch details |
+| `suppliers` | Supplier records and supplier details |
+| `requisitions` | Purchase requests and request details |
+| `quotations` | Supplier quotations and comparison |
+| `purchase-orders` | Purchase orders and order details |
+| `sales-orders` | Sales orders and order details |
+| `reservations` | Stock reservations for sales |
+| `valuation` | Inventory valuation |
+| `profit` | Cost and profit information |
+| `payments` | Supplier payments |
+| `reports` | Operational and financial reports |
+| `members` | Organization members and roles |
+| `audit` | Audit history |
+| `billing` | Organization plan and billing (Owner) |
+| `settings` | Organization settings |
+
+Not every role has every section. For exact role-to-section access, see `src/lib/dashboard-menu.ts`. Dynamic `[section]` pages also exist as role-level fallback routes; their presence does not by itself mean every feature is fully implemented.
+
+## API routes
+
+API route handlers are under `src/app/api/`.
+
+| Endpoint | Purpose |
+|---|---|
+| `/api/auth/[...all]` | Better Auth endpoints |
+| `/api/organizations` | Organization operations |
+| `/api/members`, `/api/members/[id]` | Organization member operations |
+| `/api/invitations/[id]`, `/api/invite/[token]` | Invitation operations |
+| `/api/join-requests`, `/api/join-requests/[id]` | Organization join requests |
+| `/api/overview` | Dashboard overview data |
+| `/api/products`, `/api/products/[id]` | Product operations |
+| `/api/categories`, `/api/categories/[id]` | Product categories |
+| `/api/warehouses`, `/api/warehouses/[id]` | Warehouse operations |
+| `/api/stock`, `/api/stock/[id]`, `/api/stock/options` | Stock data and options |
+| `/api/adjustments`, `/api/adjustments/options` | Stock adjustments |
+| `/api/suppliers`, `/api/suppliers/[id]` | Supplier operations |
+| `/api/suppliers/[id]/products/[productId]` | Supplier-product pricing |
+| `/api/purchase-requests`, `/api/purchase-requests/[id]`, `/api/purchase-requests/options` | Purchase requests |
+| `/api/quotations`, `/api/quotations/[id]`, `/api/quotations/options`, `/api/quotations/compare` | Supplier quotations and comparison |
+| `/api/purchase-orders`, `/api/purchase-orders/[id]`, `/api/purchase-orders/options` | Purchase orders |
+| `/api/receiving`, `/api/receiving/[orderId]` | Receiving workflow |
+| `/api/transfers`, `/api/transfers/[id]`, `/api/transfers/options` | Warehouse transfers |
+| `/api/sales-orders`, `/api/sales-orders/[id]`, `/api/sales-orders/options` | Sales orders |
+| `/api/reservations` | Stock reservations |
+| `/api/dispatches`, `/api/dispatches/[id]` | Dispatch operations |
+| `/api/reorder` | Reorder information |
+| `/api/valuation` | Inventory valuation data |
+| `/api/profit` | Profit data |
+| `/api/payments`, `/api/payments/[id]/void`, `/api/payments/options` | Supplier payment operations |
+| `/api/billing`, `/api/billing/checkout`, `/api/billing/confirm` | Billing and checkout |
+| `/api/reports` | Reports |
+| `/api/audit` | Audit records |
+| `/api/settings` | Organization settings |
+
+The endpoint list documents route-handler locations. Check each handler's implementation and authorization before relying on a particular operation in production.
+
+## Project structure
 
 ```text
 inventra/
-├── prisma/
-│   ├── schema.prisma          # database tables
-│   └── migrations/            # history of database changes
-├── prisma7.config.ts          # Prisma settings
-├── public/images/             # photos
+├── public/                         # Static assets
+├── prisma/                         # Expected Prisma schema and migrations
+├── prisma7.config.ts               # Prisma 7 configuration
+├── next.config.ts                  # Next.js configuration
+├── package.json                    # Scripts and dependencies
+├── AGENTS.md                       # Project-specific coding guidance
 └── src/
-    ├── app/                   # routes: one folder = one URL
-    │   ├── layout.tsx         # root layout: fonts and toasts
-    │   ├── globals.css        # colors, text sizes, toast styles
-    │   ├── error.tsx          # shown when a page fails (global-error.tsx if the root layout fails)
-    │   ├── not-found.tsx      # 404 page
-    │   ├── (home)/            # public pages with navbar and footer
-    │   │   ├── page.tsx       # /
-    │   │   ├── register/      # /register
-    │   │   ├── login/         # /login
-    │   │   └── onboarding/    # /onboarding and /onboarding/create (signed-in users only)
-    │   ├── (dash)/dashboard/  # /dashboard (organization members only)
-    │   │   ├── owner/         # one folder per role: owner, admin, sales-manager, ...
-    │   │   ├── layout.tsx     # sidebar and content panel
-    │   │   └── loading.tsx    # shown while a page loads
-    │   └── api/
-    │       ├── auth/[...all]/ # Better Auth endpoints
-    │       ├── organizations/ # read and create organizations
-    │       ├── products/      # list, add, edit and archive products
-    │       ├── categories/    # list, add and rename categories
-    │       ├── warehouses/    # list, add, edit and archive warehouses
-    │       ├── stock/         # stock levels, one product's stock, opening stock
-    │       ├── adjustments/   # list and make stock adjustments
-    │       └── suppliers/     # list, add, edit and archive suppliers, and their prices
+    ├── app/
+    │   ├── layout.tsx              # Root layout
+    │   ├── globals.css             # Global styles and design tokens
+    │   ├── (home)/                 # Public, authentication and onboarding pages
+    │   ├── (dash)/dashboard/       # Dashboard and role-specific pages
+    │   └── api/                    # Next.js route handlers
     ├── components/
-    │   ├── home/              # landing page sections, navbar, menu, footer
-    │   ├── authentication/    # login and registration forms, log out
-    │   ├── dashboard/         # sidebar, page header, dashboard pages
-    │   ├── onboarding/        # organization choice and creation
-    │   └── ui/                # small shared pieces
-    ├── lib/
-    │   ├── auth.ts            # Better Auth setup (server)
-    │   ├── auth-client.ts     # auth functions for the browser
-    │   ├── prisma.ts          # database connection
-    │   ├── dashboard-menu.ts  # which role can open which page
-    │   ├── product.ts         # product rules and who may edit, used by browser and server
-    │   ├── stock.ts           # stock rules and who may add it, used by browser and server
-    │   ├── adjustment.ts      # adjustment rules and reasons, used by browser and server
-    │   ├── warehouse.ts       # warehouse rules and plan limits, used by browser and server
-    │   ├── supplier.ts        # supplier rules and who may edit, used by browser and server
-    │   ├── list.ts            # filters and page numbers for every list
-    │   ├── organization.ts    # organization options and rules, used by browser and server
-    │   ├── actions/           # server actions the forms call
-    │   ├── core/              # serverFetch, serverMutation and session helpers
-    │   ├── validation.ts      # form rules, used by browser and server
-    │   ├── toasts.tsx         # successToast() and errorToast()
-    │   └── styles.ts          # shared input style and easing
-    └── generated/prisma/      # created by `prisma generate`, not in Git
+    │   ├── authentication/         # Authentication UI
+    │   ├── dashboard/              # Dashboard UI and shared navigation
+    │   ├── home/                   # Landing page UI
+    │   ├── onboarding/             # Organization onboarding UI
+    │   └── ui/                     # Shared UI components
+    ├── generated/prisma/            # Generated Prisma client (generated locally)
+    └── lib/
+        ├── actions/                 # Server actions used by application forms
+        ├── core/                    # Server-side business/data-access functions
+        ├── auth.ts                  # Better Auth server configuration
+        ├── auth-client.ts           # Better Auth browser client
+        ├── dashboard-menu.ts        # Role labels, route paths and menu permissions
+        ├── prisma.ts                # Prisma client and PostgreSQL adapter
+        ├── validation.ts            # Shared validation
+        └── ...                      # Domain rules and shared helpers
 ```
 
-The `(home)` folder name is only for grouping. It does not appear in the URL.
+### Server-side code organization
 
-## What we did
+- `src/app/api/` contains HTTP route handlers.
+- `src/lib/actions/` contains server actions called by application UI.
+- `src/lib/core/` contains server-side domain operations and data access.
+- `src/lib/auth.ts` configures Better Auth.
+- `src/lib/core/session.ts` contains session-related helpers.
+- `src/lib/prisma.ts` creates the Prisma client using `PrismaPg` and `DATABASE_URL`.
+- `src/lib/dashboard-menu.ts` is the central dashboard navigation and role-to-section mapping.
 
-1. **Landing page:** built the homepage with animations, with a green and yellow theme styled after [remofrit.be](https://www.remofrit.be/).
-2. **Database and auth:** set up Better Auth, Prisma and Neon PostgreSQL.
-3. **Registration:** name, email, password and an optional phone number.
-4. **Login:** after registering or logging in, the user goes to `/onboarding`.
-5. **Onboarding:** two choices, "Create organization" and "Join organization".
-6. **Navigation:** a full-screen animated menu. The navbar stays at the top and turns frosted when you scroll.
-7. **Messages:** toast notifications for success and errors.
-8. **Design:** the auth and onboarding screens follow the same style as the homepage.
-9. **Products:** search, filter, sort, add, edit and archive, with categories. Photos come from [Lummi](https://www.lummi.ai/license).
-10. **Warehouses, stock and adjustments:** see [How stock works](#how-stock-works).
-11. **Suppliers:** who the company buys from, what they charge, and which one is cheapest.
+## Authentication and organization flow
 
-## How sign-up works
+The code configures Better Auth with:
 
-1. The form checks the fields and shows errors under them.
-2. The server checks the name and phone again, because a request can skip the form.
-3. Better Auth stores a hashed password, never the plain one.
-4. The new user is signed in and sent to `/onboarding`.
+- Email and password sign-in.
+- Required email verification.
+- Verification email sent during registration and again when a user attempts to sign in without completing verification.
+- Password reset email flow.
+- Session revocation on password reset.
+- Optional phone field.
+- `isSuperAdmin` defaults to `false` and is not accepted as a user-controlled sign-up/update input.
 
-Rules: the password needs at least 8 characters. The phone number is optional, but if given it must be exactly 11 digits.
+The public application includes registration, login, forgot-password, reset-password, invitation, and onboarding routes. Organization membership and invitations are represented by dedicated API routes and server-side modules.
 
-Every new user has `isSuperAdmin: false`. Users cannot change it from a form or a request.
+## Business modules
 
-## How stock works
+The repository contains route handlers, role dashboard pages, server actions, and core modules for these areas:
 
-1. Nobody types a new number over an old one. Every change adds a row to `stock_movement`, and the amount in `stock` changes in the same transaction.
-2. Opening stock can be entered once per product, batch and warehouse. A second try is refused, so a double click cannot double the stock.
-3. The product is locked during a change, and the database refuses any amount below zero.
-4. A batch can be used up to and including its expiry date, in the organization's time zone. After that it counts as expired.
-5. A product is "low" when what is available is at or below its minimum, counted over all warehouses.
-6. An adjustment needs a reason. Changing a condition adds two rows, out of one condition and into the other, so the history always adds up.
-7. The adjustment form sends the number the person saw. If the stock is different by then, nothing changes and they are asked to look again.
-8. Each movement keeps the product's cost price of that moment. Stock value and FIFO are not calculated yet.
-9. Reserved and in transit stay at 0 until sales orders and transfers are built.
+- **Products and categories:** product catalogue, product detail, and category operations.
+- **Stock and adjustments:** stock views, stock detail, stock options, and adjustment operations.
+- **Warehouses and transfers:** warehouse operations and inter-warehouse transfer workflows.
+- **Suppliers and procurement:** suppliers, supplier-product pricing, purchase requests, quotations, quotation comparison, purchase orders, and receiving.
+- **Sales and fulfillment:** sales orders, reservations, dispatches.
+- **Finance:** valuation, profit, payments, billing, and reports.
+- **Organization administration:** members, invitations, join requests, settings, and audit history.
 
-Active warehouses per plan: Starter 1, Growth 5, Scale unlimited.
+The existence of a route or module is not a guarantee that every workflow is complete. Confirm the relevant UI, server action, core logic, database model, and authorization checks before marking a requirement complete.
 
-## Database tables
+## Environment variables
 
-| Table | Holds |
-| --- | --- |
-| `user` | name, email, phone, `isSuperAdmin` |
-| `account` | login method and hashed password |
-| `session` | who is signed in |
-| `verification` | temporary codes (not used yet) |
-| `organization` | name, business email, type, currency, time zone, brand color, plan, status |
-| `member` | which user belongs to which organization, and their role |
-| `category` | product groups, up to two levels |
-| `product` | name, SKU, barcode, photo, unit, prices, stock levels, status |
-| `warehouse` | name, address, status |
-| `stock` | how much of a product, per batch, is in a warehouse now |
-| `stock_movement` | every change to stock. Rows are only added |
-| `stock_adjustment` | who corrected stock, how much and why. Rows are only added |
-| `supplier` | a business the company buys from: contact, delivery and payment days, status |
-| `supplier_product` | what a supplier charges for one product |
-| `audit_log` | who changed what, including refused attempts |
+Create a local `.env` file in the project root. Never commit it or share real secret values.
 
-To change a table, edit `prisma/schema.prisma`, then run:
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string used by the application and Prisma configuration |
+| `DIRECT_URL` | Optional/direct database connection value; confirm current usage before relying on it |
+| `BETTER_AUTH_SECRET` | Secret used by Better Auth |
+| `BETTER_AUTH_URL` | Base URL of the application for authentication |
+| `NEXT_PUBLIC_BASE_URL` | Public application base URL used by internal server-side requests |
+
+For local development, the application commonly runs at `http://localhost:3000`, so the URL variables should match that origin.
+
+## Run locally
+
+### 1. Install dependencies
 
 ```bash
-npx prisma migrate dev --name what_you_changed
+npm install
+```
+
+### 2. Configure environment variables
+
+Create `.env` and set the variables listed above using your own development database and secret values.
+
+### 3. Restore Prisma schema and migrations
+
+The supplied archive does not include `prisma/schema.prisma` or `prisma/migrations/`. Restore these from the project's source repository before running database commands.
+
+### 4. Generate the Prisma client and apply migrations
+
+Once the schema and migrations are present:
+
+```bash
+npx prisma generate
+npx prisma migrate dev
+```
+
+For an environment where committed migrations should be applied without creating new ones, use:
+
+```bash
+npx prisma migrate deploy
+```
+
+### 5. Start the development server
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+## Database and Prisma
+
+Prisma is configured in `prisma7.config.ts` with:
+
+- Schema location: `prisma/schema.prisma`
+- Migration location: `prisma/migrations`
+- Datasource URL: `DATABASE_URL`
+
+The application imports its generated client from `src/generated/prisma/client`. Run `npx prisma generate` after restoring the schema and whenever the schema changes.
+
+To create a migration after editing the schema:
+
+```bash
+npx prisma migrate dev --name describe_your_change
 npx prisma generate
 ```
 
-Commit the new migration folder so everyone gets the same change.
+Commit migration files with the code change so the rest of the team can apply the same database changes.
 
-## Before you push
+## Development checks
+
+Available package scripts:
+
+```bash
+npm run dev
+npm run build
+npm run start
+npm run lint
+```
+
+The project uses TypeScript. A standalone type check can be run with:
+
+```bash
+npx tsc --noEmit
+```
+
+Recommended checks before pushing:
 
 ```bash
 npm run lint
@@ -218,18 +323,18 @@ npx tsc --noEmit
 npm run build
 ```
 
-There are no automated tests yet.
+## Security and development notes
 
-## Rules for new features
+1. Enforce organization/tenant scoping in server-side database queries. Do not rely on frontend filtering.
+2. Check the active user's role and permission on the server for every read or mutation that requires access control.
+3. Never allow a user to grant themselves `isSuperAdmin` through a public form or request.
+4. Keep `.env`, credentials, tokens, and real customer data out of Git.
+5. Treat route presence as evidence of a route, not proof that its complete business workflow is production-ready.
+6. Review `AGENTS.md` before making code changes; it contains project-specific conventions and safety rules.
 
-- Filter every company's data by organization **on the server**.
-- Check the user's permission **on the server** for every action.
-- Use the colors and text sizes in `globals.css`.
-- Read [AGENTS.md](AGENTS.md) for the full coding rules.
+## Further reading
 
-## Next steps
-
-- Join organization (invitations)
-- User roles and permissions
-- Transfers, receiving and dispatch
-- Password reset
+- `AGENTS.md` — project coding conventions and product rules.
+- `src/lib/dashboard-menu.ts` — role labels and dashboard navigation permissions.
+- `src/lib/auth.ts` — Better Auth configuration.
+- `src/lib/prisma.ts` and `prisma7.config.ts` — database client and Prisma configuration.
